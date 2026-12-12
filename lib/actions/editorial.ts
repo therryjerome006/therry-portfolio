@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/session";
 import { generateDrafts } from "@/lib/editorial/ai";
 import {
@@ -45,6 +45,12 @@ function slugify(value: string) {
 function go(path: string, etat: string): never {
   const join = path.includes("?") ? "&" : "?";
   redirect(`${path}${join}etat=${etat}`);
+}
+
+function fail(path: string, error: unknown): never {
+  unstable_rethrow(error);
+  console.error("editorial", error instanceof Error ? error.message : "action");
+  go(path, "erreur");
 }
 
 async function database() {
@@ -189,82 +195,101 @@ export async function saveEditorialItem(formData: FormData) {
   if (kind === "article" && intent === "publish" && (title.length < 3 || body.length < 20)) go(back, "longueur");
   if (kind === "text" && intent === "publish" && body.length < 1) go(back, "longueur");
   const lang = language === "ht" || language === "en" ? language : "fr";
-  const profile = await db.query(`select id, is_active, archived_at from public.editorial_profiles where id = $1`, [profileId]);
-  if (!profile.rows[0] || profile.rows[0].archived_at) go(back, "inactif");
-  const current = id ? await getItem(id) : null;
-  if (id && !current) go("/admin/studio/bibliotheque", "erreur");
-  if (current?.status === "archived") go(`/admin/studio/${id}`, "fige");
-  if (current?.status === "published" && intent !== "draft") go(`/admin/studio/${id}`, "fige");
-
-  const uploaded = await storeMedia(kind === "article" ? "article" : kind, formData.get("file"));
-  if (uploaded && "error" in uploaded) go(back, "media");
-  const coverUpload = kind === "article" ? await storeMedia("photo", formData.get("cover")) : null;
-  if (coverUpload && "error" in coverUpload) go(back, "media");
-
-  const keepMedia = kind === "photo" || kind === "video";
-  const mediaUrl = keepMedia ? (uploaded && "url" in uploaded ? uploaded.url : current?.mediaUrl || "") : "";
-  const mediaType = keepMedia ? (uploaded && "url" in uploaded ? uploaded.mediaType : current?.mediaType || null) : null;
-  const coverUrl = coverUpload && "url" in coverUpload ? coverUpload.url : current?.coverUrl || "";
-  const mime = uploaded && "url" in uploaded ? uploaded.mime : "";
-  const size = uploaded && "url" in uploaded ? uploaded.size : current?.fileSize;
-  const duration = uploaded && "url" in uploaded ? uploaded.duration : current?.duration;
-
-  if (intent === "publish" && (kind === "photo" || kind === "video") && !mediaUrl) {
-    if (uploaded && "url" in uploaded) await deleteNetworkFile(uploaded.url);
-    go(back, "media");
-  }
-  if (intent === "publish" && profile.rows[0].is_active !== true) go(back, "inactif");
-
-  let itemId = id;
-  if (!itemId) {
-    const inserted = await db.query(
-      `insert into public.editorial_items
-        (profile_id, kind, title, body, discussion, category, language, cover_url, media_url, media_type, mime_type, file_size, duration, status)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'draft')
-       returning id`,
-      [profileId, kind, title, body, discussion, category, lang, coverUrl, mediaUrl, mediaType || null, mime, size ?? null, duration ?? null],
+  let uploaded: Awaited<ReturnType<typeof storeMedia>> = null;
+  let coverUpload: Awaited<ReturnType<typeof storeMedia>> = null;
+  // Files sent with this request belong to no row until the insert or update succeeds.
+  let saved = false;
+  try {
+    const profile = await db.query<{ is_active: boolean; archived_at: string | null }>(
+      `select id, is_active, archived_at from public.editorial_profiles where id = $1`,
+      [profileId],
     );
-    itemId = String(inserted.rows[0].id);
-    await logEvent(itemId, profileId, "draft_created", kind);
-  } else {
-    await db.query(
-      `update public.editorial_items
-       set profile_id = $2, kind = $3, title = $4, body = $5, discussion = $6, category = $7, language = $8,
-           cover_url = $9, media_url = $10, media_type = $11, mime_type = case when $12 = '' then mime_type else $12 end,
-           file_size = coalesce($13, file_size), duration = coalesce($14, duration)
-       where id = $1 and status <> 'archived'`,
-      [itemId, profileId, kind, title, body, discussion, category, lang, coverUrl, mediaUrl, mediaType || null, mime, size ?? null, duration ?? null],
-    );
-    await logEvent(itemId, profileId, "draft_updated", kind);
-    if (current?.mediaUrl && current.mediaUrl !== mediaUrl) await deleteNetworkFile(current.mediaUrl);
-    if (coverUpload && current?.coverUrl && current.coverUrl !== coverUrl) await deleteNetworkFile(current.coverUrl);
-  }
+    if (!profile.rows[0] || profile.rows[0].archived_at) go(back, "inactif");
+    const current = id ? await getItem(id) : null;
+    if (id && !current) go("/admin/studio/bibliotheque", "erreur");
+    if (current?.status === "archived") go(`/admin/studio/${id}`, "fige");
+    if (current?.status === "published" && intent !== "draft") go(`/admin/studio/${id}`, "fige");
 
-  if (intent === "schedule") {
-    const settings = await getSettings();
-    const when = zonedLocalToUtc(clean(formData.get("when"), 16), settings.timezone);
-    if (!when || when.getTime() < Date.now() + 60_000) go(`/admin/studio/${itemId}`, "horaire");
-    const slots = planSlots(when, 1, settings.timezone, settings.maxPerDay, settings.minIntervalMinutes, await takenTimes());
-    if (slots.length === 0 || Math.abs(slots[0].getTime() - when.getTime()) > 60_000) go(`/admin/studio/${itemId}`, "cadence");
-    await db.query(
-      `update public.editorial_items set status = 'scheduled', scheduled_at = $2, error = '' where id = $1 and status in ('draft', 'scheduled', 'failed')`,
-      [itemId, when.toISOString()],
-    );
-    await logEvent(itemId, profileId, "scheduled", when.toISOString());
+    uploaded = await storeMedia(kind === "article" ? "article" : kind, formData.get("file"));
+    if (uploaded && "error" in uploaded) go(back, "media");
+    coverUpload = kind === "article" ? await storeMedia("photo", formData.get("cover")) : null;
+    if (coverUpload && "error" in coverUpload) go(back, "media");
+
+    const keepMedia = kind === "photo" || kind === "video";
+    const mediaUrl = keepMedia ? (uploaded && "url" in uploaded ? uploaded.url : current?.mediaUrl || "") : "";
+    const mediaType = keepMedia ? (uploaded && "url" in uploaded ? uploaded.mediaType : current?.mediaType || null) : null;
+    const coverUrl = coverUpload && "url" in coverUpload ? coverUpload.url : current?.coverUrl || "";
+    const mime = uploaded && "url" in uploaded ? uploaded.mime : "";
+    const size = uploaded && "url" in uploaded ? uploaded.size : current?.fileSize;
+    const duration = uploaded && "url" in uploaded ? uploaded.duration : current?.duration;
+
+    if (intent === "publish" && (kind === "photo" || kind === "video") && !mediaUrl) go(back, "media");
+    if (intent === "publish" && profile.rows[0].is_active !== true) go(back, "inactif");
+
+    let itemId = id;
+    if (!itemId) {
+      const inserted = await db.query(
+        `insert into public.editorial_items
+          (profile_id, kind, title, body, discussion, category, language, cover_url, media_url, media_type, mime_type, file_size, duration, status)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'draft')
+         returning id`,
+        [profileId, kind, title, body, discussion, category, lang, coverUrl, mediaUrl, mediaType || null, mime, size ?? null, duration ?? null],
+      );
+      itemId = String(inserted.rows[0]?.id || "");
+      if (!itemId) go(back, "erreur");
+      saved = true;
+      await logEvent(itemId, profileId, "draft_created", kind);
+    } else {
+      await db.query(
+        `update public.editorial_items
+         set profile_id = $2, kind = $3, title = $4, body = $5, discussion = $6, category = $7, language = $8,
+             cover_url = $9, media_url = $10, media_type = $11, mime_type = case when $12 = '' then mime_type else $12 end,
+             file_size = coalesce($13, file_size), duration = coalesce($14, duration)
+         where id = $1 and status <> 'archived'`,
+        [itemId, profileId, kind, title, body, discussion, category, lang, coverUrl, mediaUrl, mediaType || null, mime, size ?? null, duration ?? null],
+      );
+      saved = true;
+      await logEvent(itemId, profileId, "draft_updated", kind);
+      if (current?.mediaUrl && current.mediaUrl !== mediaUrl) await deleteNetworkFile(current.mediaUrl);
+      if (coverUpload && current?.coverUrl && current.coverUrl !== coverUrl) await deleteNetworkFile(current.coverUrl);
+    }
+
+    if (intent === "schedule") {
+      const settings = await getSettings();
+      const when = zonedLocalToUtc(clean(formData.get("when"), 16), settings.timezone);
+      if (!when || when.getTime() < Date.now() + 60_000) go(`/admin/studio/${itemId}`, "horaire");
+      const slots = planSlots(when, 1, settings.timezone, settings.maxPerDay, settings.minIntervalMinutes, await takenTimes());
+      if (slots.length === 0 || Math.abs(slots[0].getTime() - when.getTime()) > 60_000) go(`/admin/studio/${itemId}`, "cadence");
+      await db.query(
+        `update public.editorial_items set status = 'scheduled', scheduled_at = $2, error = '' where id = $1 and status in ('draft', 'scheduled', 'failed')`,
+        [itemId, when.toISOString()],
+      );
+      await logEvent(itemId, profileId, "scheduled", when.toISOString());
+      refresh();
+      go("/admin/studio/programmes", "programme");
+    }
+
+    if (intent === "publish") {
+      const released = await db.query(`select outcome, detail from public.editorial_release($1::uuid)`, [itemId]);
+      const outcome = String(released.rows[0]?.outcome || "");
+      refresh();
+      if (outcome === "published") go("/admin/studio/bibliotheque?statut=published", "publie");
+      go(`/admin/studio/${itemId}`, outcome === "failed" ? "echec" : "erreur");
+    }
+
     refresh();
-    go("/admin/studio/programmes", "programme");
+    go(`/admin/studio/${itemId}`, "brouillon");
+  } catch (error) {
+    if (!saved) {
+      for (const file of [uploaded, coverUpload]) {
+        if (file?.url) await deleteNetworkFile(file.url).catch(() => undefined);
+      }
+    }
+    unstable_rethrow(error);
+    const message = error instanceof Error ? error.message : "";
+    if (message.includes("stockage") || message.includes("SUPABASE_SECRET") || message.includes("fichier")) go(back, "media");
+    fail(back, error);
   }
-
-  if (intent === "publish") {
-    const released = await db.query(`select outcome, detail from public.editorial_release($1::uuid)`, [itemId]);
-    const outcome = String(released.rows[0]?.outcome || "");
-    refresh();
-    if (outcome === "published") go("/admin/studio/bibliotheque?statut=published", "publie");
-    go(`/admin/studio/${itemId}`, outcome === "failed" ? "echec" : "erreur");
-  }
-
-  refresh();
-  go(`/admin/studio/${itemId}`, "brouillon");
 }
 
 export async function editorialItemAction(formData: FormData) {

@@ -46,6 +46,7 @@ export function dayKey(date: Date, timeZone: string) {
 }
 
 export function formatInZone(date: Date, timeZone: string) {
+  if (Number.isNaN(date.getTime())) return "Date inconnue";
   return new Intl.DateTimeFormat("fr-FR", {
     timeZone,
     dateStyle: "medium",

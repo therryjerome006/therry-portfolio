@@ -58,8 +58,9 @@ export async function proxy(request: NextRequest) {
   if (pathname.startsWith("/api/admin") || pathname.startsWith("/admin")) {
     const loginPage = pathname === "/admin/login" || pathname.startsWith("/admin/login/");
     const response = pathname.startsWith("/api/admin") ? NextResponse.next() : await withTrustedPath(request);
-    const owner = await visitorIsAdmin(request, response);
+    const serverAction = request.headers.has("next-action") || request.headers.has("Next-Action");
     if (pathname.startsWith("/api/admin")) {
+      const owner = await visitorIsAdmin(request, response);
       if (!authed || !owner) {
         const denied = NextResponse.json({ error: "Connexion requise." }, { status: 401 });
         if (authed) denied.cookies.delete(SESSION_COOKIE);
@@ -67,14 +68,15 @@ export async function proxy(request: NextRequest) {
       }
       return response;
     }
-    if (loginPage || (authed && owner)) return response;
+    // HMAC is enough here. The layout and server actions still require the admin account.
+    // A document redirect on a server action or RSC fetch returns HTML and the studio
+    // shows « erreur lors de l'envoi » / a blank page instead of a real login redirect.
+    if (loginPage || authed || serverAction) return response;
     const url = request.nextUrl.clone();
     url.pathname = "/admin/login";
     url.search = "";
     url.searchParams.set("next", safeAdminNext(pathname));
-    const redirect = NextResponse.redirect(url);
-    if (authed) redirect.cookies.delete(SESSION_COOKIE);
-    return redirect;
+    return NextResponse.redirect(url);
   }
 
   return withVisitorSession(request, await withTrustedPath(request));
