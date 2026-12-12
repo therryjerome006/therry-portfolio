@@ -1,3 +1,4 @@
+import { jsonLdScript } from "@/lib/json-ld";
 import type { Metadata } from "next";
 import { About } from "@/components/about/About";
 import { Approach } from "@/components/approach/Approach";
@@ -36,7 +37,7 @@ export default async function DeveloperPage() {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
       <Hero />
       <About />
       <Skills />
