@@ -63,18 +63,30 @@ export function ProfileEditor({ profile }: { profile: PublicProfile }) {
           Lien personnel
           <input name="website" type="url" defaultValue={profile.website} maxLength={120} className="field" placeholder="https://" />
         </label>
-        <label className="grid gap-2 text-sm font-semibold">
-          Tranche d&apos;âge
-          <select name="ageBand" className="field" defaultValue={profile.ageBand}>
-            <option value="unknown">Non précisée</option>
-            {ageBands.map((band) => (
-              <option key={band.value} value={band.value}>
-                {band.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p className="text-xs leading-5 text-muted">La tranche d&apos;âge n&apos;est pas affichée. Elle sert à limiter les contacts entre les moins de 18 ans et les comptes de 23 ans et plus.</p>
+        {profile.ageBand === "unknown" ? (
+          <label className="grid gap-2 text-sm font-semibold">
+            Tranche d&apos;âge
+            <select name="ageBand" className="field" defaultValue="unknown">
+              <option value="unknown">Non précisée</option>
+              {ageBands.map((band) => (
+                <option key={band.value} value={band.value}>
+                  {band.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <div className="grid gap-2 text-sm">
+            <span className="font-semibold">Tranche d&apos;âge</span>
+            <span>{ageBands.find((band) => band.value === profile.ageBand)?.label ?? profile.ageBand}</span>
+          </div>
+        )}
+        <p className="text-xs leading-5 text-muted">
+          La tranche d&apos;âge n&apos;est pas affichée. Elle sert à limiter les contacts entre les moins de 18 ans et les comptes de 23 ans et plus.
+          {profile.ageBand === "unknown"
+            ? " Elle se choisit une seule fois : vérifiez-la avant d'enregistrer."
+            : " Elle ne peut plus être modifiée ici. En cas d'erreur, contactez l'administration."}
+        </p>
         <label className="flex items-start gap-2 text-sm">
           <input name="showRelations" type="checkbox" defaultChecked={profile.showRelations} className="mt-1" />
           <span>Afficher mes abonnés et mes abonnements sur mon profil public.</span>

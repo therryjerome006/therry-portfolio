@@ -109,7 +109,7 @@ export async function updateProfile(formData: FormData): Promise<SocialState> {
   if (reservedUsernames.has(username)) return { error: "Ce nom d'utilisateur est réservé." };
   if (website == null) return { error: "Le lien doit commencer par https://." };
   if (isExplicit(`${displayName} ${bio} ${interests} ${website}`)) return { error: explicitMessage };
-  const { data: current } = await session.supabase.from("profiles").select("avatar_url, username").eq("id", session.userId).maybeSingle();
+  const { data: current } = await session.supabase.from("profiles").select("avatar_url, username, age_band").eq("id", session.userId).maybeSingle();
   const previous = current?.avatar_url || "";
   const previousName = String(current?.username || "");
   if (previousName && previousName !== username) {
@@ -140,7 +140,8 @@ export async function updateProfile(formData: FormData): Promise<SocialState> {
   } else if (removeAvatar) {
     patch.avatar_url = "";
   }
-  if (["12-15", "16-17", "18-22", "23+"].includes(ageBand)) patch.age_band = ageBand;
+  // The age band is chosen once. The database keeps it locked afterwards (supabase/age-band-lock.sql).
+  if ((current?.age_band ?? "unknown") === "unknown" && ["12-15", "16-17", "18-22", "23+"].includes(ageBand)) patch.age_band = ageBand;
   const { error } = await session.supabase.from("profiles").update(patch).eq("id", session.userId);
   if (error) {
     if (uploaded) await deleteNetworkFile(uploaded);
