@@ -25,13 +25,18 @@ Sans `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, le widget ne s'affiche pas et aucun jeton
 
 Respecter l'ordre : un captcha activé dans Supabase avant le déploiement du code bloque toutes les connexions par mot de passe.
 
-1. **Resend** : créer un compte, vérifier le domaine d'envoi, créer une clé API.
-2. **Supabase > Authentication > Emails > SMTP Settings** : activer le SMTP personnalisé. Hôte `smtp.resend.com`, port `465`, utilisateur `resend`, mot de passe : la clé API Resend. L'envoi intégré de Supabase est limité à quelques e-mails par heure.
+1. **Choisir un service d'envoi.** L'envoi intégré de Supabase ne livre qu'aux membres de l'équipe Supabase et à quelques e-mails par heure : il ne convient pas au public.
+   - *Sans domaine (gratuit)* : un compte Gmail dédié à TY Space. Activer la validation en deux étapes, puis créer un « mot de passe d'application ». Environ 500 e-mails par jour. Les messages peuvent arriver en spam.
+   - *Avec un domaine* : Resend. Vérifier le domaine, créer une clé API.
+2. **Supabase > Authentication > Emails > SMTP Settings** : activer le SMTP personnalisé.
+   - Gmail : hôte `smtp.gmail.com`, port `465`, utilisateur et expéditeur : l'adresse Gmail, mot de passe : le mot de passe d'application.
+   - Resend : hôte `smtp.resend.com`, port `465`, utilisateur `resend`, mot de passe : la clé API.
+   On peut passer de Gmail à Resend plus tard sans toucher au code.
 3. **Supabase > Authentication > Emails > Templates** :
    - *Confirm signup* : lien `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next={{ .RedirectTo }}`
    - *Reset password* : lien `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`
 4. **Supabase > Authentication > URL Configuration** : *Site URL* = l'adresse publique du site. Ajouter `https://<domaine>/**` aux *Redirect URLs*.
-5. **Cloudflare Turnstile** : créer un widget pour le domaine du site. Garder la clé publique (site key) et la clé secrète.
+5. **Cloudflare Turnstile** (gratuit, sans domaine) : créer un widget avec les noms d'hôte `ty-space-tj.vercel.app` et `localhost`. Garder la clé publique (site key) et la clé secrète.
 6. **Vercel** (et Netlify si utilisé) : ajouter `NEXT_PUBLIC_TURNSTILE_SITE_KEY` en Production et Preview, puis déployer.
 7. Vérifier sur le site déployé que le widget apparaît et que la connexion fonctionne.
 8. **Supabase > Authentication > Attack Protection** : activer le captcha, fournisseur Turnstile, coller la clé secrète.
