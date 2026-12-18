@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArticleContent } from "@/components/blog/ArticleContent";
 import { ArticleFrame } from "@/components/journal/ArticleFrame";
 import { ReportButton } from "@/components/network/ReportButton";
+import { SensitiveGate } from "@/components/network/SensitiveGate";
 import { Engagement } from "@/components/social/Engagement";
 import { readingMinutes } from "@/lib/blog/posts";
 import { loadEditorialArticle } from "@/lib/editorial/public";
@@ -71,13 +72,24 @@ export default async function CommunityArticlePage({ params }: Props) {
         dateLabel={formatDate(article.createdAt)}
         minutes={readingMinutes(article.body)}
         shareUrl={`${getSiteUrl()}${path}`}
-        cover={article.coverUrl}
+        cover={"sensitive" in article && article.sensitive ? "" : article.coverUrl}
         excerpt={description}
         previous={index >= 0 && items[index + 1] ? { href: items[index + 1].href, title: items[index + 1].title } : null}
         next={index > 0 ? { href: items[index - 1].href, title: items[index - 1].title } : null}
         related={related}
       >
-        <ArticleContent content={article.body.replace(/([^\n])\n(?!\n)/g, "$1  \n")} />
+        {"pending" in article && article.pending ? (
+          <p className="mb-6 border border-line bg-[#fff8e6] px-4 py-3 text-sm leading-6 text-ink">
+            Cet article attend la relecture de l&apos;équipe. Vous seul pouvez le lire pour l&apos;instant.
+          </p>
+        ) : null}
+        {"sensitive" in article && article.sensitive ? (
+          <SensitiveGate label="Article sensible">
+            <ArticleContent content={article.body.replace(/([^\n])\n(?!\n)/g, "$1  \n")} />
+          </SensitiveGate>
+        ) : (
+          <ArticleContent content={article.body.replace(/([^\n])\n(?!\n)/g, "$1  \n")} />
+        )}
         {article.tags.length > 0 ? (
           <p className="mt-6 text-sm text-muted">{article.tags.map((tag) => `#${tag}`).join(" ")}</p>
         ) : null}
@@ -97,9 +109,9 @@ async function loadArticle(id: string) {
   if (!supabase) return null;
   const { data } = await supabase
     .from("community_articles")
-    .select("id, title, body, category, tags, cover_url, created_at, profiles!community_articles_user_id_fkey(display_name, username)")
+    .select("id, title, body, category, tags, cover_url, created_at, status, sensitive, profiles!community_articles_user_id_fkey(display_name, username)")
     .eq("id", id)
-    .eq("status", "published")
+    .in("status", ["published", "pending"])
     .maybeSingle();
   if (data) {
     const author = Array.isArray(data.profiles) ? data.profiles[0] : data.profiles;
@@ -116,6 +128,8 @@ async function loadArticle(id: string) {
       username,
       authorHref: username ? `/profil/${username}` : "/articles",
       editorial: false,
+      sensitive: data.sensitive === true,
+      pending: data.status === "pending",
     };
   }
   return loadEditorialArticle(id);

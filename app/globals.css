@@ -359,6 +359,14 @@ body {
   object-fit: cover;
 }
 
+.sensitive-gate {
+  margin-top: 0.85rem;
+  border: 1px dashed color-mix(in srgb, var(--accent) 40%, var(--line));
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  padding: 1.25rem 1rem;
+  text-align: center;
+}
+
 .post-actions {
   display: flex;
   flex-wrap: wrap;

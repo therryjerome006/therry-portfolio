@@ -2,12 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { articleCategories, audienceChoices, canJoinSchool, isReportReason } from "@/lib/network/constants";
-import { buckets, deleteNetworkFile, readImage, readVideo, uploadNetworkFile } from "@/lib/network/media";
-import { explicitMessage, isExplicit } from "@/lib/network/safety";
+import { deleteNetworkFile } from "@/lib/network/media";
+import { contentLevel, explicitMessage, isExplicit, refusedMessage } from "@/lib/network/safety";
+import { mediaFromForm } from "@/lib/network/uploads";
 import { ensureProfile } from "@/lib/social/queries";
 import { createClient } from "@/lib/supabase/server";
 
-type ActionState = { error?: string; auth?: boolean; id?: string };
+// pending: the text went to admin review (sensitive content written by a 12-17 year old).
+type ActionState = { error?: string; auth?: boolean; id?: string; pending?: boolean };
 
 async function session() {
   const supabase = await createClient();
@@ -46,7 +48,8 @@ function cleanSchoolNote(value: string) {
 }
 
 function publicationError(message: string, fallback: string) {
-  if (message.includes("explicites") || message.includes("Ce nom")) return explicitMessage;
+  if (message.includes("explicites")) return refusedMessage;
+  if (message.includes("Ce nom")) return explicitMessage;
   if (message.includes("tranche")) return "Cette tranche d'âge ne peut pas être choisie.";
   if (message.includes("12 à 22")) return "Les groupes d'écoles sont réservés aux 12 à 22 ans.";
   if (message.includes("gérant")) return "Le gérant principal reste responsable de l'établissement.";
@@ -70,7 +73,8 @@ export async function createPost(formData: FormData): Promise<ActionState> {
   const community = String(formData.get("community") ?? "");
   if (kind !== "text" && kind !== "photo" && kind !== "video") return { error: "Choisissez un type de publication." };
   if (kind === "text" && !body) return { error: "Écrivez votre twit." };
-  if (isExplicit(body)) return { error: explicitMessage };
+  if (contentLevel(body) === "explicit") return { error: refusedMessage };
+  const markedSensitive = formData.get("sensitive") === "on";
   const audience = chosenAudience(formData, current.ageBand);
   if ("error" in audience) return audience;
   const communityId = /^[0-9a-f-]{36}$/i.test(community) ? community : null;
@@ -89,26 +93,11 @@ export async function createPost(formData: FormData): Promise<ActionState> {
     schoolId = badge;
   }
 
-  let media: { url: string; mediaType: "image" | "video"; mime: string; size: number; duration: number | null } | null = null;
+  let media: Awaited<ReturnType<typeof mediaFromForm>> = null;
   if (kind !== "text") {
-    const file = formData.get("file");
-    if (!(file instanceof File) || file.size === 0) return { error: kind === "photo" ? "Ajoutez une photo." : "Ajoutez une vidéo." };
-    const parsed = kind === "photo" ? await readImage(file) : await readVideo(file);
-    if ("error" in parsed) return { error: parsed.error };
-    const path = `${current.userId}/${crypto.randomUUID()}.${parsed.extension}`;
-    const bucket = kind === "photo" ? buckets.image : buckets.video;
-    try {
-      const url = await uploadNetworkFile(bucket, path, parsed.body, parsed.mime);
-      media = {
-        url,
-        mediaType: kind === "photo" ? "image" : "video",
-        mime: parsed.mime,
-        size: parsed.body.length,
-        duration: "duration" in parsed ? parsed.duration : null,
-      };
-    } catch {
-      return { error: "L'envoi du fichier a échoué." };
-    }
+    media = await mediaFromForm(formData, "file", kind, current.userId);
+    if (!media) return { error: kind === "photo" ? "Ajoutez une photo." : "Ajoutez une vidéo." };
+    if ("error" in media) return { error: media.error };
   }
 
   const { data, error } = await current.supabase
@@ -120,8 +109,9 @@ export async function createPost(formData: FormData): Promise<ActionState> {
       community_id: communityId,
       audience: audience.audience,
       school_id: schoolId,
+      sensitive: markedSensitive,
     })
-    .select("id")
+    .select("id, status")
     .single();
   if (error || !data) {
     if (media) await deleteNetworkFile(media.url);
@@ -143,7 +133,7 @@ export async function createPost(formData: FormData): Promise<ActionState> {
     }
   }
   revalidatePath("/");
-  return { id: data.id };
+  return { id: data.id, pending: data.status === "pending" };
 }
 
 export async function removePost(postId: string): Promise<ActionState> {
@@ -277,33 +267,25 @@ export async function createArticle(formData: FormData): Promise<ActionState> {
   if (body.length < 20) return { error: "L'article doit contenir au moins quelques phrases." };
   if (!articleCategories.includes(category as (typeof articleCategories)[number])) return { error: "Choisissez une catégorie." };
   if (!("ageBand" in current)) return { auth: true };
-  if (isExplicit(`${title}\n${body}\n${tags.join(" ")}`)) return { error: explicitMessage };
+  if (contentLevel(`${title}\n${body}\n${tags.join(" ")}`) === "explicit") return { error: refusedMessage };
   const audience = chosenAudience(formData, current.ageBand);
   if ("error" in audience) return audience;
 
-  let cover = "";
-  const file = formData.get("cover");
-  if (file instanceof File && file.size > 0) {
-    const parsed = await readImage(file);
-    if ("error" in parsed) return { error: parsed.error };
-    try {
-      cover = await uploadNetworkFile(buckets.article, `${current.userId}/${crypto.randomUUID()}.${parsed.extension}`, parsed.body, parsed.mime);
-    } catch {
-      return { error: "La couverture n'a pas pu être envoyée." };
-    }
-  }
+  const coverMedia = await mediaFromForm(formData, "cover", "cover", current.userId);
+  if (coverMedia && "error" in coverMedia) return { error: coverMedia.error };
+  const cover = coverMedia?.url ?? "";
 
   const { data, error } = await current.supabase
     .from("community_articles")
-    .insert({ user_id: current.userId, title, body, category, tags, cover_url: cover, audience: audience.audience })
-    .select("id")
+    .insert({ user_id: current.userId, title, body, category, tags, cover_url: cover, audience: audience.audience, sensitive: formData.get("sensitive") === "on" })
+    .select("id, status")
     .single();
   if (error || !data) {
     if (cover) await deleteNetworkFile(cover);
     return { error: publicationError(error?.message ?? "", "L'article n'a pas pu être publié.") };
   }
   revalidatePath("/articles");
-  return { id: data.id };
+  return { id: data.id, pending: data.status === "pending" };
 }
 
 async function leaveOtherSchools(userId: string, schoolId: string, supabase: NonNullable<Awaited<ReturnType<typeof createClient>>>) {

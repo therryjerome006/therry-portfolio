@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createPost } from "@/lib/actions/network";
 import { AudienceFields } from "@/components/network/AudienceFields";
+import { SensitiveField } from "@/components/network/SensitiveField";
+import { sendFormFile, UploadError } from "@/lib/client/upload";
 import type { AgeBand } from "@/lib/network/constants";
 
 const kinds = [
@@ -30,6 +32,7 @@ export function Composer({
   const [kind, setKind] = useState(initialKind);
   const [communityId, setCommunityId] = useState("");
   const [error, setError] = useState("");
+  const [step, setStep] = useState("");
   const [pending, start] = useTransition();
   const membership = memberships.find((item) => item.communityId === communityId);
 
@@ -42,13 +45,20 @@ export function Composer({
         form.set("kind", kind);
         setError("");
         start(async () => {
-          const result = await createPost(form);
-          if (result.auth) {
-            router.push(`/connexion?next=${encodeURIComponent(`/publier?type=${kind}`)}`);
-            return;
+          const login = `/connexion?next=${encodeURIComponent(`/publier?type=${kind}`)}`;
+          try {
+            if (kind !== "text") await sendFormFile(form, "file", kind, setStep);
+            setStep("Publication…");
+            const result = await createPost(form);
+            if (result.auth) router.push(login);
+            else if (result.error) setError(result.error);
+            else if (result.id) router.push(result.pending ? `/p/${result.id}?relecture=1` : `/p/${result.id}`);
+          } catch (failure) {
+            if (failure instanceof UploadError && failure.auth) router.push(login);
+            else setError(failure instanceof Error && failure.message ? failure.message : "La publication a échoué. Réessayez.");
+          } finally {
+            setStep("");
           }
-          if (result.error) setError(result.error);
-          else if (result.id) router.push(`/p/${result.id}`);
         });
       }}
     >
@@ -92,10 +102,11 @@ export function Composer({
         </label>
       ) : null}
       <AudienceFields choices={choices} defaults={defaults} />
+      <SensitiveField />
       {error ? <p className="text-sm text-danger">{error}</p> : null}
       <div className="flex items-center gap-3">
         <button type="submit" className="btn btn-primary" disabled={pending}>
-          {pending ? "Publication…" : "Publier"}
+          {pending ? step || "Publication…" : "Publier"}
         </button>
         <Link href="/" className="text-sm font-semibold text-muted">
           Annuler
