@@ -4,6 +4,7 @@ import { useRef, useState, useTransition, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ageBands } from "@/lib/network/constants";
 import { updateProfile } from "@/lib/actions/social";
+import { sendFormFile } from "@/lib/client/upload";
 import type { PublicProfile } from "@/lib/social/queries";
 import { browserClient } from "@/lib/supabase/browser";
 
@@ -33,6 +34,12 @@ export function ProfileEditor({ profile }: { profile: PublicProfile }) {
         action={(formData) => {
           setSaved(false);
           start(async () => {
+            try {
+              await sendFormFile(formData, "avatar", "avatar");
+            } catch (uploadError) {
+              setError(uploadError instanceof Error ? uploadError.message : "L'envoi de la photo a échoué.");
+              return;
+            }
             const result = await updateProfile(formData);
             if (result.error) setError(result.error);
             else {

@@ -6,6 +6,10 @@ import Underline from "@tiptap/extension-underline";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import {
+  AlignCenter,
+  AlignJustify,
+  AlignLeft,
+  AlignRight,
   Bold,
   Code2,
   Heading2,
@@ -14,23 +18,32 @@ import {
   Link2,
   List,
   ListOrdered,
+  Minus,
   Quote,
   Redo2,
+  RemoveFormatting,
+  Strikethrough,
   Underline as UnderlineIcon,
   Undo2,
 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
+import { TextAlign, TextFormat } from "@/components/admin/editor/textFormat";
 import { VsCodeBlock } from "@/components/admin/editor/VsCodeBlock";
 import { docToMarkdown, markdownToDoc, type EditorNode } from "@/components/admin/editor/markdown";
+import { fonts, sizes } from "@/lib/blog/typography";
 
 export function ArticleWriter({
   initial,
   onChange,
+  literal = false,
+  placeholder = "Écrivez ici comme dans un document. Le bouton Code ajoute un éditeur avec couleurs et suggestions.",
 }: {
   initial: string;
   onChange: (markdown: string) => void;
+  // Show typed characters such as * or < as they are, instead of reading them as Markdown.
+  literal?: boolean;
+  placeholder?: string;
 }) {
-  const [ready, setReady] = useState(false);
   const editor = useEditor({
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
@@ -38,21 +51,19 @@ export function ArticleWriter({
       StarterKit.configure({
         codeBlock: false,
         heading: { levels: [2, 3] },
+        link: false,
+        underline: false,
       }),
       Underline,
       Link.configure({ openOnClick: false, autolink: true }),
-      Placeholder.configure({
-        placeholder: "Écrivez ici comme dans un document. Le bouton Code ajoute un éditeur avec couleurs et suggestions.",
-      }),
+      Placeholder.configure({ placeholder }),
+      TextFormat,
+      TextAlign,
       VsCodeBlock,
     ],
     content: markdownToDoc(initial),
-    onUpdate: ({ editor: current }) => onChange(docToMarkdown(current.getJSON() as EditorNode)),
+    onUpdate: ({ editor: current }) => onChange(docToMarkdown(current.getJSON() as EditorNode, { escape: literal })),
   });
-
-  useEffect(() => {
-    setReady(Boolean(editor));
-  }, [editor]);
 
   function setLink() {
     if (!editor) return;
@@ -66,11 +77,61 @@ export function ArticleWriter({
     editor.chain().focus().extendMarkRange("link").setLink({ href: url.trim() }).run();
   }
 
+  function setFormat(change: { font?: string | null; size?: string | null }) {
+    if (!editor) return;
+    const next = { font: null, size: null, ...editor.getAttributes("textFormat"), ...change };
+    const chain = editor.chain().focus();
+    if (next.font || next.size) chain.setMark("textFormat", change).run();
+    else chain.unsetMark("textFormat").run();
+  }
+
+  function setAlign(align: string | null) {
+    editor?.chain().focus().updateAttributes("paragraph", { align }).updateAttributes("heading", { align }).run();
+  }
+
+  const format = editor?.getAttributes("textFormat") ?? {};
+  const align = editor?.getAttributes(editor.isActive("heading") ? "heading" : "paragraph").align ?? null;
+  const aligns = [
+    { value: null, label: "Aligner à gauche", icon: <AlignLeft size={16} /> },
+    { value: "center", label: "Centrer", icon: <AlignCenter size={16} /> },
+    { value: "right", label: "Aligner à droite", icon: <AlignRight size={16} /> },
+    { value: "justify", label: "Justifier", icon: <AlignJustify size={16} /> },
+  ];
+
   return (
     <div className="word-page border-[3px] border-[#12263f] bg-white">
-      <div className="word-toolbar flex flex-wrap items-center gap-2 border-b border-line bg-white px-3 py-2">
-        <span className="kicker">Normal</span>
-        <div className="flex flex-wrap gap-1">
+      <div className="word-toolbar flex items-center gap-2 overflow-x-auto border-b border-line bg-white px-3 py-2 sm:flex-wrap sm:overflow-visible">
+        <select
+          aria-label="Police"
+          title="Police"
+          disabled={!editor}
+          value={format.font ?? ""}
+          onChange={(event) => setFormat({ font: event.target.value || null })}
+          className="h-9 w-40 shrink-0 border border-line bg-white px-2 text-sm text-ink"
+        >
+          <option value="">Police du site</option>
+          {fonts.map((font) => (
+            <option key={font.key} value={font.key} data-font={font.key}>
+              {font.label}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Taille du texte"
+          title="Taille du texte"
+          disabled={!editor}
+          value={format.size ?? ""}
+          onChange={(event) => setFormat({ size: event.target.value || null })}
+          className="h-9 w-28 shrink-0 border border-line bg-white px-2 text-sm text-ink"
+        >
+          <option value="">Normal</option>
+          {sizes.map((size) => (
+            <option key={size.key} value={size.key}>
+              {size.label}
+            </option>
+          ))}
+        </select>
+        <div className="flex gap-1 sm:flex-wrap">
           <Tool label="Gras" active={Boolean(editor?.isActive("bold"))} onClick={() => editor?.chain().focus().toggleBold().run()} disabled={!editor}>
             <Bold size={16} />
           </Tool>
@@ -80,6 +141,14 @@ export function ArticleWriter({
           <Tool label="Souligné" active={Boolean(editor?.isActive("underline"))} onClick={() => editor?.chain().focus().toggleUnderline().run()} disabled={!editor}>
             <UnderlineIcon size={16} />
           </Tool>
+          <Tool label="Barré" active={Boolean(editor?.isActive("strike"))} onClick={() => editor?.chain().focus().toggleStrike().run()} disabled={!editor}>
+            <Strikethrough size={16} />
+          </Tool>
+          {aligns.map((item) => (
+            <Tool key={item.label} label={item.label} active={Boolean(editor) && align === item.value} onClick={() => setAlign(item.value)} disabled={!editor}>
+              {item.icon}
+            </Tool>
+          ))}
           <Tool label="Titre" active={Boolean(editor?.isActive("heading", { level: 2 }))} onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()} disabled={!editor}>
             <Heading2 size={16} />
           </Tool>
@@ -98,6 +167,12 @@ export function ArticleWriter({
           <Tool label="Lien" active={Boolean(editor?.isActive("link"))} onClick={setLink} disabled={!editor}>
             <Link2 size={16} />
           </Tool>
+          <Tool label="Ligne de séparation" onClick={() => editor?.chain().focus().setHorizontalRule().run()} disabled={!editor}>
+            <Minus size={16} />
+          </Tool>
+          <Tool label="Effacer la mise en forme" onClick={() => editor?.chain().focus().unsetAllMarks().run()} disabled={!editor}>
+            <RemoveFormatting size={16} />
+          </Tool>
           <Tool label="Annuler" onClick={() => editor?.chain().focus().undo().run()} disabled={!editor}>
             <Undo2 size={16} />
           </Tool>
@@ -105,10 +180,9 @@ export function ArticleWriter({
             <Redo2 size={16} />
           </Tool>
         </div>
-        <span className="kicker ml-1">Code</span>
         <button
           type="button"
-          className="inline-flex h-9 items-center gap-2 border border-[#12263f] bg-[#12263f] px-3 text-sm font-semibold text-white"
+          className="inline-flex h-9 shrink-0 items-center gap-2 border border-[#12263f] bg-[#12263f] px-3 text-sm font-semibold text-white"
           disabled={!editor}
           onClick={() =>
             editor
@@ -122,7 +196,7 @@ export function ArticleWriter({
           Bloc de code
         </button>
       </div>
-      {ready && editor ? (
+      {editor ? (
         <EditorContent editor={editor} />
       ) : (
         <div className="min-h-[18rem] px-5 py-4 text-sm text-muted">Ouverture de l&apos;éditeur…</div>
@@ -152,7 +226,7 @@ function Tool({
       disabled={disabled}
       aria-pressed={active}
       onClick={onClick}
-      className={`grid h-9 w-9 place-items-center border ${
+      className={`grid h-9 w-9 shrink-0 place-items-center border ${
         active ? "border-accent bg-accent text-white" : "border-line bg-white text-ink"
       } disabled:opacity-40`}
     >

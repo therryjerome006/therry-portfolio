@@ -13,9 +13,9 @@ export default async function WriteArticlePage() {
   const profile = await supabase.from("profiles").select("age_band").eq("id", user.id).maybeSingle();
   const ageBand = profile.data?.age_band || "unknown";
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-6">
+    <div className="mx-auto w-full max-w-4xl px-4 py-6">
       <h1 className="text-2xl font-bold">Écrire un article</h1>
-      <p className="mt-1 text-sm text-muted">Un texte plus long qu&apos;un twit. Votre nom d&apos;utilisateur sera affiché, pas votre e-mail. Les contenus pour adultes sont interdits.</p>
+      <p className="mt-1 text-sm text-muted">Un texte plus long qu&apos;un twit. Votre nom d&apos;utilisateur sera affiché, pas votre e-mail.</p>
       <div className="mt-4">
         <ArticleForm choices={audienceChoices(ageBand)} defaults={defaultAudience(ageBand)} />
       </div>

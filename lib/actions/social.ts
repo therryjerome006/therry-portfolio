@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
-import { buckets, deleteNetworkFile, readAvatar, uploadNetworkFile } from "@/lib/network/media";
+import { deleteNetworkFile } from "@/lib/network/media";
+import { mediaFromForm } from "@/lib/network/uploads";
 import { isExplicit, explicitMessage } from "@/lib/network/safety";
 import { isContentId, isContentType, safeNext } from "@/lib/social/content";
 import { ensureProfile, loadMoreComments } from "@/lib/social/queries";
@@ -94,7 +95,7 @@ export async function moreComments(type: string, id: string, offset: number) {
 export async function updateProfile(formData: FormData): Promise<SocialState> {
   const session = await viewer();
   if ("error" in session) return { error: session.error };
-  if (!("userId" in session)) return { auth: true };
+  if (!("userId" in session) || !session.userId) return { auth: true };
   const displayName = String(formData.get("displayName") ?? "").trim().slice(0, 40);
   const username = String(formData.get("username") ?? "").trim().toLowerCase();
   const bio = String(formData.get("bio") ?? "").trim().slice(0, 280);
@@ -102,7 +103,6 @@ export async function updateProfile(formData: FormData): Promise<SocialState> {
   const website = cleanWebsite(String(formData.get("website") ?? ""));
   const ageBand = String(formData.get("ageBand") ?? "");
   const showRelations = formData.get("showRelations") === "on";
-  const file = formData.get("avatar");
   const removeAvatar = formData.get("removeAvatar") === "on";
   if (!displayName) return { error: "Indiquez un nom." };
   if (!/^[a-z0-9_]{3,24}$/.test(username)) return { error: "Le nom d'utilisateur utilise 3 à 24 lettres, chiffres ou _." };
@@ -128,15 +128,11 @@ export async function updateProfile(formData: FormData): Promise<SocialState> {
     website,
     show_relations: showRelations,
   };
-  if (file instanceof File && file.size > 0) {
-    const parsed = await readAvatar(file);
-    if ("error" in parsed) return { error: parsed.error };
-    try {
-      uploaded = await uploadNetworkFile(buckets.avatar, `${session.userId}/${crypto.randomUUID()}.${parsed.extension}`, parsed.body, parsed.mime);
-      patch.avatar_url = uploaded;
-    } catch {
-      return { error: "L'envoi de la photo a échoué." };
-    }
+  const avatar = await mediaFromForm(formData, "avatar", "avatar", session.userId);
+  if (avatar && "error" in avatar) return { error: avatar.error };
+  if (avatar) {
+    uploaded = avatar.url;
+    patch.avatar_url = uploaded;
   } else if (removeAvatar) {
     patch.avatar_url = "";
   }

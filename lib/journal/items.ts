@@ -3,6 +3,7 @@ import { getPublishedPosts, readingMinutes } from "@/lib/blog/posts";
 import { loadEditorialArticles } from "@/lib/editorial/public";
 import { formatDate } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
+import { excerptOf, plainText } from "@/lib/blog/plain";
 
 export type JournalItem = {
   id: string;
@@ -28,15 +29,6 @@ type ArticleRow = {
   created_at: string;
   profiles: { display_name: string; username: string } | { display_name: string; username: string }[] | null;
 };
-
-function excerptFrom(text: string) {
-  const plain = text
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/[#>*_`[\]]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return plain.length > 180 ? `${plain.slice(0, 177).trim()}…` : plain;
-}
 
 export async function loadJournal(): Promise<JournalItem[]> {
   const supabase = await createClient();
@@ -79,14 +71,14 @@ export async function loadJournal(): Promise<JournalItem[]> {
       id: row.id,
       href: `/articles/${row.id}`,
       title: row.title,
-      excerpt: excerptFrom(row.body),
+      excerpt: excerptOf(row.body),
       category: row.category,
       cover: row.cover_url || "",
       author: author?.display_name || "Membre",
       authorHref: username ? `/profil/${username}` : "/articles",
       date: row.created_at,
       dateLabel: formatDate(row.created_at),
-      minutes: readingMinutes(row.body),
+      minutes: readingMinutes(plainText(row.body)),
       source: "community",
     };
   });
@@ -95,14 +87,14 @@ export async function loadJournal(): Promise<JournalItem[]> {
     id: article.id,
     href: `/articles/${article.id}`,
     title: article.title,
-    excerpt: excerptFrom(article.body),
+    excerpt: excerptOf(article.body),
     category: article.category,
     cover: article.coverUrl,
     author: article.author,
     authorHref: article.authorHref,
     date: article.publishedAt,
     dateLabel: formatDate(article.publishedAt),
-    minutes: readingMinutes(article.body),
+    minutes: readingMinutes(plainText(article.body)),
     source: "community",
   }));
 
