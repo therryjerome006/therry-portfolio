@@ -42,6 +42,8 @@ export type FeedTab = (typeof feedTabs)[number]["id"];
 export type ReportReason = (typeof reportReasons)[number]["value"];
 
 export const PAGE_SIZE = 8;
+// Same limit as the check on community_articles.body. Formatting marks count.
+export const maxArticleLength = 20_000;
 export const MAX_VIDEO_SECONDS = 15;
 export const MAX_VIDEO_BYTES = 26_214_400;
 export const MAX_IMAGE_BYTES = 8_388_608;

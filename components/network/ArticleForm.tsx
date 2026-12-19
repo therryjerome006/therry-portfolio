@@ -2,24 +2,31 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { articleCategories, type AgeBand } from "@/lib/network/constants";
+import { ArticleWriter } from "@/components/admin/editor/ArticleWriter";
+import { articleCategories, maxArticleLength, type AgeBand } from "@/lib/network/constants";
 import { createArticle } from "@/lib/actions/network";
 import { AudienceFields } from "@/components/network/AudienceFields";
+import { CoverField } from "@/components/network/CoverField";
 import { SensitiveField } from "@/components/network/SensitiveField";
 import { sendFormFile, UploadError } from "@/lib/client/upload";
 
 export function ArticleForm({ choices, defaults }: { choices: AgeBand[]; defaults: AgeBand[] }) {
   const router = useRouter();
   const [error, setError] = useState("");
+  const [body, setBody] = useState("");
   const [step, setStep] = useState("");
   const [pending, start] = useTransition();
 
   return (
     <form
-      className="grid gap-4 border border-line bg-white p-4"
+      className="grid grid-cols-1 gap-4 border border-line bg-white p-4"
       onSubmit={(event) => {
         event.preventDefault();
+        if (pending) return;
+        if (!body) return setError("Écrivez le texte de l'article.");
+        if (body.length > maxArticleLength) return setError("L'article est trop long. Raccourcissez-le avant de le publier.");
         const form = new FormData(event.currentTarget);
+        form.set("body", body);
         setError("");
         start(async () => {
           try {
@@ -38,10 +45,18 @@ export function ArticleForm({ choices, defaults }: { choices: AgeBand[]; default
         });
       }}
     >
+      <CoverField disabled={pending} />
       <label className="grid gap-2 text-sm font-semibold">
         Titre
         <input name="title" required minLength={3} maxLength={120} className="field" />
       </label>
+      <div className="grid min-w-0 grid-cols-1 gap-2">
+        <span className="text-sm font-semibold">Texte</span>
+        <ArticleWriter initial="" onChange={setBody} literal placeholder="Écrivez votre article ici." />
+        <p className={`text-xs ${body.length > maxArticleLength ? "text-danger" : "text-muted"}`}>
+          {body.length.toLocaleString("fr-FR")} / {maxArticleLength.toLocaleString("fr-FR")} caractères, mise en forme comprise
+        </p>
+      </div>
       <label className="grid gap-2 text-sm font-semibold">
         Catégorie
         <select name="category" className="field" defaultValue={articleCategories[0]}>
@@ -54,17 +69,9 @@ export function ArticleForm({ choices, defaults }: { choices: AgeBand[]; default
         Tags, séparés par des virgules
         <input name="tags" maxLength={80} className="field" />
       </label>
-      <label className="grid gap-2 text-sm font-semibold">
-        Couverture
-        <input name="cover" type="file" accept="image/jpeg,image/png,image/webp" className="text-sm" />
-      </label>
       <AudienceFields choices={choices} defaults={defaults} />
       <SensitiveField />
-      <label className="grid gap-2 text-sm font-semibold">
-        Texte
-        <textarea name="body" required minLength={20} maxLength={20000} rows={12} className="field" />
-      </label>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
       <button type="submit" className="btn btn-primary w-fit" disabled={pending}>
         {pending ? step || "Publication…" : "Publier l'article"}
       </button>

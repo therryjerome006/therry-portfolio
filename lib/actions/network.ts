@@ -1,12 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { articleCategories, audienceChoices, canJoinSchool, isReportReason } from "@/lib/network/constants";
+import { articleCategories, audienceChoices, canJoinSchool, isReportReason, maxArticleLength } from "@/lib/network/constants";
 import { deleteNetworkFile } from "@/lib/network/media";
 import { contentLevel, explicitMessage, isExplicit, refusedMessage } from "@/lib/network/safety";
 import { mediaFromForm } from "@/lib/network/uploads";
 import { ensureProfile } from "@/lib/social/queries";
 import { createClient } from "@/lib/supabase/server";
+import { plainText } from "@/lib/blog/plain";
 
 // pending: the text went to admin review (sensitive content written by a 12-17 year old).
 type ActionState = { error?: string; auth?: boolean; id?: string; pending?: boolean };
@@ -256,7 +257,8 @@ export async function createArticle(formData: FormData): Promise<ActionState> {
   if ("error" in current) return { error: current.error };
   if (!("userId" in current) || !current.userId) return { auth: true };
   const title = String(formData.get("title") ?? "").trim().slice(0, 120);
-  const body = String(formData.get("body") ?? "").trim().slice(0, 20000);
+  const body = String(formData.get("body") ?? "").trim();
+  const plain = plainText(body);
   const category = String(formData.get("category") ?? "");
   const tags = String(formData.get("tags") ?? "")
     .split(",")
@@ -264,10 +266,13 @@ export async function createArticle(formData: FormData): Promise<ActionState> {
     .filter(Boolean)
     .slice(0, 5);
   if (title.length < 3) return { error: "Le titre est trop court." };
-  if (body.length < 20) return { error: "L'article doit contenir au moins quelques phrases." };
+  if (body.length > maxArticleLength) return { error: "L'article est trop long. Raccourcissez-le avant de le publier." };
+  if (plain.length < 20) return { error: "L'article doit contenir au moins quelques phrases." };
   if (!articleCategories.includes(category as (typeof articleCategories)[number])) return { error: "Choisissez une catégorie." };
   if (!("ageBand" in current)) return { auth: true };
-  if (contentLevel(`${title}\n${body}\n${tags.join(" ")}`) === "explicit") return { error: refusedMessage };
+  // The plain text catches a word cut by formatting; the body also holds link addresses.
+  const level = contentLevel(`${title}\n${plain}\n${tags.join(" ")}`);
+  if (level === "explicit" || contentLevel(body) === "explicit") return { error: refusedMessage };
   const audience = chosenAudience(formData, current.ageBand);
   if ("error" in audience) return audience;
 
@@ -277,7 +282,7 @@ export async function createArticle(formData: FormData): Promise<ActionState> {
 
   const { data, error } = await current.supabase
     .from("community_articles")
-    .insert({ user_id: current.userId, title, body, category, tags, cover_url: cover, audience: audience.audience, sensitive: formData.get("sensitive") === "on" })
+    .insert({ user_id: current.userId, title, body, category, tags, cover_url: cover, audience: audience.audience, sensitive: level === "sensitive" || formData.get("sensitive") === "on" })
     .select("id, status")
     .single();
   if (error || !data) {

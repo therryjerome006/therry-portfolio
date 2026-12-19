@@ -1,6 +1,7 @@
 import { loadFollowedEditorial } from "@/lib/editorial/public";
 import { loadPostsByIds, loadProfilePosts, type FeedPost } from "@/lib/network/feed";
 import { createClient } from "@/lib/supabase/server";
+import { excerptOf } from "@/lib/blog/plain";
 
 export type ProfilePerson = {
   id: string;
@@ -26,16 +27,11 @@ export type ProfileNote = {
   article: ProfileArticle | null;
 };
 
-function excerpt(text: string) {
-  const plain = text.replace(/[#>*_`[\]]/g, " ").replace(/\s+/g, " ").trim();
-  return plain.length > 180 ? `${plain.slice(0, 177).trim()}…` : plain;
-}
-
 function articleFrom(row: { id: string; title: string; body: string; cover_url: string | null; category: string | null }): ProfileArticle {
   return {
     id: row.id,
     title: row.title,
-    excerpt: excerpt(row.body),
+    excerpt: excerptOf(row.body),
     cover: row.cover_url || "",
     category: row.category || "",
   };

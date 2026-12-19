@@ -2,9 +2,10 @@ import Image from "next/image";
 import type { Components } from "react-markdown";
 import ReactMarkdown from "react-markdown";
 import rehypeRaw from "rehype-raw";
-import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
+import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 import { CodeBlock } from "@/components/blog/CodeBlock";
+import { articleSchema, withUnderline } from "@/lib/blog/format";
 import { highlightCode } from "@/lib/blog/highlight";
 
 const components: Components = {
@@ -41,24 +42,12 @@ const components: Components = {
   },
 };
 
-const sanitizeSchema = {
-  ...defaultSchema,
-  tagNames: [...(defaultSchema.tagNames ?? []), "u"],
-};
-
-function withUnderline(content: string) {
-  return content
-    .split(/(```[\s\S]*?```)/g)
-    .map((part, index) => (index % 2 === 1 ? part : part.replace(/\+\+([^\n+]+)\+\+/g, "<u>$1</u>")))
-    .join("");
-}
-
 export function ArticleContent({ content }: { content: string }) {
   return (
     <div className="prose-article">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}
+        rehypePlugins={[rehypeRaw, [rehypeSanitize, articleSchema]]}
         components={components}
       >
         {withUnderline(content)}

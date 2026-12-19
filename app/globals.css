@@ -704,6 +704,45 @@ body {
   text-decoration: underline;
 }
 
+/* Fonts and sizes offered by the article editor (lib/blog/typography.ts). */
+[data-font="serif"] { font-family: var(--font-instrument-serif), serif; }
+[data-font="georgia"] { font-family: Georgia, Cambria, serif; }
+[data-font="times"] { font-family: "Times New Roman", Times, serif; }
+[data-font="arial"] { font-family: Arial, Helvetica, sans-serif; }
+[data-font="verdana"] { font-family: Verdana, Geneva, sans-serif; }
+[data-font="trebuchet"] { font-family: "Trebuchet MS", sans-serif; }
+[data-font="courier"] { font-family: "Courier New", Courier, monospace; }
+[data-size="small"] { font-size: 0.85em; }
+[data-size="large"] { font-size: 1.25em; }
+[data-size="xlarge"] { font-size: 1.6em; line-height: 1.35; }
+
+/* Justified text needs hyphenation to avoid wide gaps on a phone. */
+.prose-article [align="justify"],
+.word-page .ProseMirror [style*="justify"] {
+  hyphens: auto;
+}
+
+.word-page .ProseMirror hr,
+.prose-article hr {
+  margin: 1.5rem 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.prose-article div[align] > * + *,
+.prose-article li > p + p,
+.prose-article blockquote > * + * {
+  margin-top: 1.15rem;
+}
+
+.prose-article ul {
+  list-style: disc;
+}
+
+.prose-article ol {
+  list-style: decimal;
+}
+
 .prose-article {
   color: var(--ink);
   font-size: 1.05rem;
@@ -714,7 +753,7 @@ body {
   margin-top: 1.15rem;
 }
 
-.prose-article > p:first-of-type::first-letter {
+.prose-article > p:first-of-type:not(div[align] ~ p)::first-letter {
   float: left;
   margin: 0.12em 0.45rem 0 0;
   font-family: var(--font-serif), serif;

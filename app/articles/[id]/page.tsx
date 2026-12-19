@@ -12,6 +12,7 @@ import { formatDate } from "@/lib/format";
 import { loadJournal } from "@/lib/journal/items";
 import { getSiteUrl } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
+import { excerptOf, plainText } from "@/lib/blog/plain";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const article = await loadArticle((await params).id);
   if (!article) return {};
   const path = `/articles/${article.id}`;
-  const description = article.body.replace(/\s+/g, " ").trim().slice(0, 160);
+  const description = excerptOf(article.body, 160);
   return {
     title: article.title,
     description,
@@ -48,7 +49,7 @@ export default async function CommunityArticlePage({ params }: Props) {
     ...items.filter((item) => item.href !== path && item.category === article.category),
     ...items.filter((item) => item.href !== path && item.category !== article.category),
   ].slice(0, 5);
-  const description = article.body.replace(/\s+/g, " ").trim().slice(0, 160);
+  const description = excerptOf(article.body, 160);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -70,7 +71,7 @@ export default async function CommunityArticlePage({ params }: Props) {
         authorHref={article.authorHref}
         date={article.createdAt}
         dateLabel={formatDate(article.createdAt)}
-        minutes={readingMinutes(article.body)}
+        minutes={readingMinutes(plainText(article.body))}
         shareUrl={`${getSiteUrl()}${path}`}
         cover={"sensitive" in article && article.sensitive ? "" : article.coverUrl}
         excerpt={description}

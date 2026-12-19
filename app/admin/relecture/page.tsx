@@ -3,6 +3,7 @@ import { reviewContent } from "@/lib/actions/moderation";
 import { requireAdmin } from "@/lib/auth/session";
 import { dbPool } from "@/lib/media/db";
 import { formatDate } from "@/lib/format";
+import { plainText } from "@/lib/blog/plain";
 
 export const dynamic = "force-dynamic";
 
@@ -78,7 +79,7 @@ function Item({ row, children }: { row: Row; children: React.ReactNode }) {
         <span>· public : {row.audience.map((band) => ageLabels[band] ?? band).join(", ")}</span>
       </div>
       {row.title ? <p className="mt-3 text-base font-bold text-ink">{row.title}</p> : null}
-      <p className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap text-sm leading-6 text-ink">{row.body || "(sans texte)"}</p>
+      <p className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap text-sm leading-6 text-ink">{(row.type === "article" ? plainText(row.body) : row.body) || "(sans texte)"}</p>
       {row.media_url && row.media_type === "image" ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={row.media_url} alt="" className="mt-3 max-h-64 w-auto border border-line" />
