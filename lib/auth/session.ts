@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { adminAccountSignedIn } from "@/lib/auth/owner";
+import { isAdminAccount } from "@/lib/auth/owner";
+import { createClient } from "@/lib/supabase/server";
 import { createSessionToken, SESSION_COOKIE, verifySessionToken } from "@/lib/auth/token";
 
 export { SESSION_COOKIE };
@@ -11,11 +12,19 @@ export async function hasValidSession() {
   return verifySessionToken(jar.get(SESSION_COOKIE)?.value);
 }
 
+// Read-only: the admin layout calls this while rendering, and a Server Component cannot
+// change cookies. A cookie held by a non-admin account grants nothing on its own; the
+// login action replaces it and /api/admin clears it.
 export async function adminAccess() {
   if (!(await hasValidSession())) return false;
-  if (await adminAccountSignedIn()) return true;
-  await endSession();
-  return false;
+  const supabase = await createClient();
+  if (!supabase) return false;
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    return !error && isAdminAccount(data.user?.email);
+  } catch {
+    return false;
+  }
 }
 
 export async function requireAdmin() {

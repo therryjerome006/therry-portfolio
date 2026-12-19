@@ -117,20 +117,30 @@ export function editorialDatabase() {
 export async function listProfiles(includeArchived = true) {
   const db = dbPool();
   if (!db) return [];
-  const { rows } = await db.query(
-    `select * from public.editorial_profiles
-     where $1::boolean or archived_at is null
-     order by archived_at nulls first, name`,
-    [includeArchived],
-  );
-  return rows.map(mapProfile);
+  try {
+    const { rows } = await db.query(
+      `select * from public.editorial_profiles
+       where $1::boolean or archived_at is null
+       order by archived_at nulls first, name`,
+      [includeArchived],
+    );
+    return rows.map(mapProfile);
+  } catch (error) {
+    console.error("editorial profiles", error instanceof Error ? error.message : "query");
+    return [];
+  }
 }
 
 export async function getProfile(id: string) {
   const db = dbPool();
   if (!db) return null;
-  const { rows } = await db.query(`select * from public.editorial_profiles where id = $1`, [id]);
-  return rows[0] ? mapProfile(rows[0]) : null;
+  try {
+    const { rows } = await db.query(`select * from public.editorial_profiles where id = $1`, [id]);
+    return rows[0] ? mapProfile(rows[0]) : null;
+  } catch (error) {
+    console.error("editorial profile", error instanceof Error ? error.message : "query");
+    return null;
+  }
 }
 
 export async function listItems(filters: {
@@ -166,48 +176,70 @@ export async function listItems(filters: {
     where.push(`(i.title ilike $${values.length} or i.body ilike $${values.length})`);
   }
   values.push(Math.min(200, filters.limit ?? 80));
-  const { rows } = await db.query(
-    `${itemSelect} ${where.length ? `where ${where.join(" and ")}` : ""} order by coalesce(i.scheduled_at, i.published_at, i.created_at) desc limit $${values.length}`,
-    values,
-  );
-  return rows.map(mapItem);
+  try {
+    const { rows } = await db.query(
+      `${itemSelect} ${where.length ? `where ${where.join(" and ")}` : ""} order by coalesce(i.scheduled_at, i.published_at, i.created_at) desc limit $${values.length}`,
+      values,
+    );
+    return rows.map(mapItem);
+  } catch (error) {
+    console.error("editorial items", error instanceof Error ? error.message : "query");
+    return [];
+  }
 }
 
 export async function getItem(id: string) {
   const db = dbPool();
   if (!db) return null;
-  const { rows } = await db.query(`${itemSelect} where i.id = $1`, [id]);
-  return rows[0] ? mapItem(rows[0]) : null;
+  try {
+    const { rows } = await db.query(`${itemSelect} where i.id = $1`, [id]);
+    return rows[0] ? mapItem(rows[0]) : null;
+  } catch (error) {
+    console.error("editorial item", error instanceof Error ? error.message : "query");
+    return null;
+  }
 }
+
+const defaultSettings: EditorialSettings = { paused: false, maxPerDay: 6, minIntervalMinutes: 60, timezone: "America/Port-au-Prince" };
 
 export async function getSettings(): Promise<EditorialSettings> {
   const db = dbPool();
-  if (!db) return { paused: false, maxPerDay: 6, minIntervalMinutes: 60, timezone: "America/Port-au-Prince" };
-  const { rows } = await db.query(`select * from public.editorial_settings where id = 1`);
-  const row = rows[0];
-  if (!row) return { paused: false, maxPerDay: 6, minIntervalMinutes: 60, timezone: "America/Port-au-Prince" };
-  return {
-    paused: row.paused === true,
-    maxPerDay: Number(row.max_per_day) || 6,
-    minIntervalMinutes: Number(row.min_interval_minutes) || 60,
-    timezone: text(row.timezone) || "America/Port-au-Prince",
-  };
+  if (!db) return defaultSettings;
+  try {
+    const { rows } = await db.query(`select * from public.editorial_settings where id = 1`);
+    const row = rows[0];
+    if (!row) return defaultSettings;
+    return {
+      paused: row.paused === true,
+      maxPerDay: Number(row.max_per_day) || 6,
+      minIntervalMinutes: Number(row.min_interval_minutes) || 60,
+      timezone: text(row.timezone) || "America/Port-au-Prince",
+    };
+  } catch (error) {
+    console.error("editorial settings", error instanceof Error ? error.message : "query");
+    return defaultSettings;
+  }
 }
 
 export async function listEvents(limit = 40) {
   const db = dbPool();
   if (!db) return [];
-  const { rows } = await db.query(
-    `select id, item_id, action, detail, created_at from public.editorial_events order by created_at desc limit $1`,
-    [limit],
-  );
-  return rows.map((row) => ({
-    id: text(row.id),
-    itemId: text(row.item_id),
-    action: text(row.action),
-    detail: text(row.detail),
-    createdAt: text(row.created_at),
-  }));
+  try {
+    const { rows } = await db.query(
+      `select id, item_id, action, detail, created_at from public.editorial_events order by created_at desc limit $1`,
+      [limit],
+    );
+    return rows.map((row) => ({
+      id: text(row.id),
+      itemId: text(row.item_id),
+      action: text(row.action),
+      detail: text(row.detail),
+      createdAt: text(row.created_at),
+    }));
+  } catch (error) {
+    console.error("editorial events", error instanceof Error ? error.message : "query");
+    return [];
+  }
 }
 
 export async function studioStats() {
@@ -224,6 +256,7 @@ export async function studioStats() {
     byCategory: [] as { category: string; count: number }[],
   };
   if (!db) return empty;
+  try {
   const [counts, profiles, categories, reactions] = await Promise.all([
     db.query(`select
       (select count(*) from public.editorial_profiles where is_active and archived_at is null) as active_profiles,
@@ -252,24 +285,34 @@ export async function studioStats() {
     byProfile: profiles.rows.map((item) => ({ name: text(item.name), count: Number(item.count) || 0 })),
     byCategory: categories.rows.map((item) => ({ category: text(item.category), count: Number(item.count) || 0 })),
   };
+  } catch (error) {
+    console.error("editorial stats", error instanceof Error ? error.message : "query");
+    return empty;
+  }
 }
 
 export async function takenTimes() {
   const db = dbPool();
   if (!db) return [];
-  const { rows } = await db.query(
-    `select coalesce(published_at, scheduled_at) as at
-     from public.editorial_items
-     where status in ('scheduled', 'published')
-       and coalesce(published_at, scheduled_at) is not null`,
-  );
-  return rows.map((row) => new Date(text(row.at))).filter((date) => !Number.isNaN(date.getTime()));
+  try {
+    const { rows } = await db.query(
+      `select coalesce(published_at, scheduled_at) as at
+       from public.editorial_items
+       where status in ('scheduled', 'published')
+         and coalesce(published_at, scheduled_at) is not null`,
+    );
+    return rows.map((row) => new Date(text(row.at))).filter((date) => !Number.isNaN(date.getTime()));
+  } catch (error) {
+    console.error("editorial times", error instanceof Error ? error.message : "query");
+    return [];
+  }
 }
 
 export async function profileDesk(profileId: string) {
   const db = dbPool();
   const empty = { followers: 0, people: [] as { name: string; username: string }[], comments: [] as { id: string; body: string; name: string }[], reports: [] as { id: string; reason: string; status: string; target: string }[] };
   if (!db) return empty;
+  try {
   const [count, people, comments, reports] = await Promise.all([
     db.query(`select count(*)::int as n from public.follows where editorial_id = $1`, [profileId]),
     db.query(
@@ -306,13 +349,21 @@ export async function profileDesk(profileId: string) {
     comments: comments.rows.map((row) => ({ id: text(row.id), body: text(row.body), name: text(row.display_name) })),
     reports: reports.rows.map((row) => ({ id: text(row.id), reason: text(row.reason), status: text(row.status), target: text(row.target_type) })),
   };
+  } catch (error) {
+    console.error("editorial desk", error instanceof Error ? error.message : "query");
+    return empty;
+  }
 }
 
 export async function logEvent(itemId: string | null, profileId: string | null, action: string, detail = "") {
   const db = dbPool();
   if (!db) return;
-  await db.query(
-    `insert into public.editorial_events (item_id, profile_id, action, detail) values ($1, $2, $3, $4)`,
-    [itemId, profileId, action.slice(0, 40), detail.slice(0, 280)],
-  );
+  try {
+    await db.query(
+      `insert into public.editorial_events (item_id, profile_id, action, detail) values ($1, $2, $3, $4)`,
+      [itemId, profileId, action.slice(0, 40), detail.slice(0, 280)],
+    );
+  } catch (error) {
+    console.error("editorial event", error instanceof Error ? error.message : "query");
+  }
 }
