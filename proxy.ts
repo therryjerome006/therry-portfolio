@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { isAdminAccount } from "@/lib/auth/owner";
+import { contentSecurityPolicy } from "@/lib/security/csp";
 import { safeAdminNext, SESSION_COOKIE, signPath, verifySessionToken } from "@/lib/auth/token";
 
 async function withTrustedPath(request: NextRequest) {
@@ -9,7 +10,18 @@ async function withTrustedPath(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   requestHeaders.set("x-pathname", pathname);
   requestHeaders.set("x-pathname-sig", await signPath(pathname));
-  return NextResponse.next({ request: { headers: requestHeaders } });
+  const nonce = btoa(crypto.randomUUID());
+  const policy = contentSecurityPolicy({
+    nonce,
+    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    dev: process.env.NODE_ENV === "development",
+  });
+  // Next reads the nonce from the request header and puts it on its own scripts.
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("content-security-policy", policy);
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  response.headers.set("content-security-policy", policy);
+  return response;
 }
 
 async function withVisitorSession(request: NextRequest, response: NextResponse) {

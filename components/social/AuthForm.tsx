@@ -5,6 +5,8 @@ import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { AuthError } from "@supabase/supabase-js";
 import { Turnstile, turnstileSiteKey } from "@/components/social/Turnstile";
+import { PasswordField } from "@/components/social/PasswordField";
+import { leakedMessage, passwordLeaked, passwordProblem } from "@/lib/auth/password";
 import { ageBands, isAgeBand } from "@/lib/network/constants";
 import { browserClient } from "@/lib/supabase/browser";
 import { safeNext } from "@/lib/social/content";
@@ -14,7 +16,7 @@ function authMessage(error: AuthError, fallback: string) {
   if (code === "captcha_failed") return "La vérification anti-robot a échoué. Réessayez.";
   if (code === "email_not_confirmed") return "Confirmez d'abord votre adresse avec le lien reçu par e-mail.";
   if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit") return "Trop de demandes. Réessayez dans quelques minutes.";
-  if (code === "weak_password") return "Ce mot de passe est trop faible. Choisissez-en un plus long.";
+  if (code === "weak_password") return "Ce mot de passe est trop faible. Choisissez-en un plus long ou moins courant.";
   return fallback;
 }
 
@@ -62,7 +64,9 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup" | "forgot"; 
         const ageBand = String(form.get("ageBand") ?? "");
         if (!displayName) return setError("Indiquez un nom.");
         if (!isAgeBand(ageBand)) return setError("Choisissez une tranche d'âge.");
-        if (password.length < 8) return setError("Le mot de passe doit contenir au moins 8 caractères.");
+        const problem = passwordProblem(password, [displayName, email]);
+        if (problem) return setError(problem);
+        if (await passwordLeaked(password)) return setError(leakedMessage);
         const { data, error: signUpError } = await supabase.auth.signUp({
           email,
           password,
@@ -104,7 +108,10 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup" | "forgot"; 
       {mode === "signup" ? (
         <label className="grid gap-2 text-sm font-semibold">
           Tranche d&apos;âge
-          <select name="ageBand" required className="field" defaultValue="18-22">
+          <select name="ageBand" required className="field" defaultValue="">
+            <option value="" disabled>
+              Choisissez votre tranche d&apos;âge
+            </option>
             {ageBands.map((band) => (
               <option key={band.value} value={band.value}>
                 {band.label}
@@ -117,14 +124,9 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup" | "forgot"; 
         E-mail
         <input name="email" type="email" required autoComplete="email" className="field" />
       </label>
-      {mode === "forgot" ? null : (
-        <label className="grid gap-2 text-sm font-semibold">
-          Mot de passe
-          <input name="password" type="password" required minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"} className="field" />
-        </label>
-      )}
-      {error ? <p className="border border-danger/30 bg-[#fff1f4] px-3 py-2 text-sm text-danger">{error}</p> : null}
-      {info ? <p className="border border-line bg-[#f7fbff] px-3 py-2 text-sm text-ink">{info}</p> : null}
+      {mode === "forgot" ? null : <PasswordField label="Mot de passe" isNew={mode === "signup"} />}
+      {error ? <p role="alert" className="border border-danger/30 bg-[#fff1f4] px-3 py-2 text-sm text-danger">{error}</p> : null}
+      {info ? <p role="status" className="border border-line bg-[#f7fbff] px-3 py-2 text-sm text-ink">{info}</p> : null}
       <Turnstile onToken={onCaptcha} resetKey={captchaRound} />
       <button type="submit" className="btn btn-primary" disabled={pending}>
         {pending ? "Patientez…" : mode === "login" ? "Se connecter" : mode === "signup" ? "Créer le compte" : "Envoyer le lien"}
