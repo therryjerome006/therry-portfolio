@@ -203,3 +203,41 @@ export async function removeCommentAsAdmin(formData: FormData) {
   revalidatePath("/admin/communaute");
   redirect("/admin/communaute");
 }
+
+// Review queue for sensitive content (supabase/content-levels.sql).
+//   approve : a pending text from a 12-17 year old is published for its chosen audience;
+//             the admin judged it fine, so the sensitive mark goes.
+//   unflag  : removes the sensitive mark from an adult's text. Its audience stays adult-only.
+//   reject  : hides the text. Files are kept, so the decision can be reversed in the database.
+export async function reviewContent(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  const type = String(formData.get("type") ?? "");
+  const decision = String(formData.get("decision") ?? "");
+  const table = type === "post" ? "posts" : type === "article" ? "community_articles" : "";
+  if (!table || !/^[0-9a-f-]{36}$/i.test(id) || !["approve", "unflag", "reject"].includes(decision)) redirect("/admin/relecture?etat=erreur");
+  const db = dbPool();
+  if (!db) redirect("/admin/relecture?etat=erreur");
+  let owner = "";
+  try {
+    const updated =
+      decision === "approve"
+        ? await db.query<{ user_id: string }>(`update public.${table} set status = 'published', sensitive = false where id = $1 and status = 'pending' returning user_id`, [id])
+        : decision === "unflag"
+          ? await db.query<{ user_id: string }>(`update public.${table} set sensitive = false where id = $1 returning user_id`, [id])
+          : await db.query<{ user_id: string }>(`update public.${table} set status = 'hidden' where id = $1 and status in ('pending', 'published') returning user_id`, [id]);
+    owner = updated.rows[0]?.user_id ?? "";
+  } catch (error) {
+    console.error("review", error instanceof Error ? error.message : "query");
+    redirect("/admin/relecture?etat=erreur");
+  }
+  if (!owner) redirect("/admin/relecture?etat=absent");
+  if (decision !== "unflag") {
+    const note = decision === "approve" ? "Votre publication a été relue et publiée." : "Votre publication n'a pas été publiée après relecture.";
+    await db.query(`insert into public.notifications (user_id, kind, note) values ($1, $2, $3)`, [owner, decision === "approve" ? "review_approved" : "review_rejected", note]).catch(() => undefined);
+  }
+  revalidatePath("/");
+  revalidatePath("/articles");
+  revalidatePath("/admin/relecture");
+  redirect(`/admin/relecture?etat=${decision}`);
+}

@@ -16,6 +16,7 @@ import { loadProfileActivity, loadProfilePosts } from "@/lib/network/feed";
 import { getProfileByUsername, previousProfileUsername } from "@/lib/social/queries";
 import { loadPublicRelations, relationCounts } from "@/lib/social/space";
 import { createClient } from "@/lib/supabase/server";
+import { excerptOf } from "@/lib/blog/plain";
 
 type Props = { params: Promise<{ username: string }>; searchParams: Promise<{ onglet?: string }> };
 
@@ -127,7 +128,7 @@ export default async function PublicProfilePage({ params, searchParams }: Props)
                 title={article.title}
                 category={article.category || ""}
                 cover={article.cover_url || ""}
-                excerpt={article.body.replace(/\s+/g, " ").trim().slice(0, 180)}
+                excerpt={excerptOf(article.body)}
               />
             ))
           : null}

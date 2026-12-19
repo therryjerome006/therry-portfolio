@@ -32,6 +32,8 @@ export type FeedPost = {
   commentCount: number;
   liked: boolean;
   saved: boolean;
+  sensitive?: boolean;
+  pending?: boolean;
 };
 
 type AuthorRow = { id: string; username: string; display_name: string; avatar_url: string };
@@ -44,6 +46,8 @@ type PostRow = {
   body: string;
   created_at: string;
   user_id: string;
+  status?: string;
+  sensitive?: boolean;
   profiles: AuthorRow | AuthorRow[] | null;
   post_media: MediaRow | MediaRow[] | null;
   communities: CommunityRow | CommunityRow[] | null;
@@ -51,7 +55,7 @@ type PostRow = {
 };
 
 const postSelect =
-  "id, kind, body, created_at, user_id, profiles!posts_user_id_fkey(id, username, display_name, avatar_url), post_media(url, media_type, duration), communities!posts_community_id_fkey(slug, name), schools!posts_school_id_fkey(name)";
+  "id, kind, body, created_at, user_id, status, sensitive, profiles!posts_user_id_fkey(id, username, display_name, avatar_url), post_media(url, media_type, duration), communities!posts_community_id_fkey(slug, name), schools!posts_school_id_fkey(name)";
 
 function one<T>(value: T | T[] | null) {
   return Array.isArray(value) ? value[0] ?? null : value;
@@ -77,6 +81,8 @@ function mapPost(row: PostRow, likes: Map<string, number>, comments: Map<string,
       avatarUrl: author?.avatar_url || "",
     },
     media: media ? { url: media.url, mediaType: media.media_type, duration: media.duration } : null,
+    sensitive: row.sensitive === true,
+    pending: row.status === "pending",
     likeCount: likes.get(row.id) ?? 0,
     commentCount: comments.get(row.id) ?? 0,
     liked: liked.has(row.id),

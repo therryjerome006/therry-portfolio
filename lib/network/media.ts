@@ -7,7 +7,7 @@ const buckets = {
   article: "article-images",
 } as const;
 
-type NetworkBucket = (typeof buckets)[keyof typeof buckets];
+export type NetworkBucket = (typeof buckets)[keyof typeof buckets];
 
 function config() {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "") ?? "";
@@ -54,7 +54,7 @@ export function extensionFor(mime: string) {
   return "";
 }
 
-export async function uploadNetworkFile(bucket: NetworkBucket, path: string, body: Buffer, mime: string) {
+export async function uploadNetworkFile(bucket: NetworkBucket, path: string, body: Buffer, mime: string, upsert = false) {
   const { base, key } = config();
   if (!base || !key) throw new Error("Ajoutez SUPABASE_SECRET_KEY pour envoyer des fichiers.");
   if (!/^[a-z0-9/_-]+\.[a-z0-9]+$/i.test(path)) throw new Error("Chemin de fichier invalide.");
@@ -65,7 +65,7 @@ export async function uploadNetworkFile(bucket: NetworkBucket, path: string, bod
       apikey: key,
       "content-type": mime,
       "cache-control": "public, max-age=31536000",
-      "x-upsert": "false",
+      "x-upsert": upsert ? "true" : "false",
     },
     body: new Uint8Array(body),
   });
