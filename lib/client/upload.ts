@@ -2,6 +2,8 @@
 
 import { prepareUpload } from "@/lib/actions/uploads";
 import { browserClient } from "@/lib/supabase/browser";
+import { MAX_IMAGE_BYTES } from "@/lib/network/constants";
+import { prepareVideo, VideoError } from "@/lib/client/video";
 
 type Kind = "photo" | "video" | "cover" | "avatar";
 
@@ -41,16 +43,17 @@ export class UploadError extends Error {
   }
 }
 
-// Sends the file of a form field straight to Supabase Storage, then replaces the field
-// with "<field>Upload" (the storage path) so the server action receives a few bytes only.
-export async function sendFormFile(form: FormData, field: string, kind: Kind, onProgress?: (label: string) => void) {
-  const value = form.get(field);
-  if (!(value instanceof File) || value.size === 0) {
-    form.delete(field);
-    return;
+// Sends a file straight to Supabase Storage and returns its storage path. Photos are
+// resized first, and videos compressed when they are over the limit.
+export async function uploadFile(value: File, kind: Kind, onProgress?: (label: string) => void) {
+  if (kind !== "video" && value.size > MAX_IMAGE_BYTES) throw new UploadError("La photo doit faire moins de 10 Mo.");
+  onProgress?.(kind === "video" ? "Lecture de la vidéo…" : "Préparation de la photo…");
+  let file: File;
+  try {
+    file = kind === "video" ? await prepareVideo(value, (percent) => onProgress?.(`Compression de la vidéo… ${percent} %`)) : await compressImage(value, maxSide[kind]);
+  } catch (error) {
+    throw new UploadError(error instanceof VideoError ? error.message : "Le fichier n'a pas pu être préparé.");
   }
-  onProgress?.(kind === "video" ? "Envoi de la vidéo…" : "Préparation de la photo…");
-  const file = kind === "video" ? value : await compressImage(value, maxSide[kind]);
   const prepared = await prepareUpload(kind, file.type, file.size);
   if ("error" in prepared) throw new UploadError(prepared.error, prepared.auth === true);
   const supabase = browserClient();
@@ -60,6 +63,15 @@ export async function sendFormFile(form: FormData, field: string, kind: Kind, on
     contentType: file.type,
   });
   if (error) throw new UploadError("L'envoi du fichier a échoué. Vérifiez votre connexion et réessayez.");
+  return { path: prepared.path, url: supabase.storage.from(prepared.bucket).getPublicUrl(prepared.path).data.publicUrl };
+}
+
+// Sends the file of a form field, then replaces the field with "<field>Upload" (the storage
+// path) so the server action receives a few bytes only.
+export async function sendFormFile(form: FormData, field: string, kind: Kind, onProgress?: (label: string) => void) {
+  const value = form.get(field);
   form.delete(field);
-  form.set(`${field}Upload`, prepared.path);
+  if (!(value instanceof File) || value.size === 0) return;
+  const { path } = await uploadFile(value, kind, onProgress);
+  form.set(`${field}Upload`, path);
 }

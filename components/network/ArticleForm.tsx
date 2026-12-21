@@ -8,7 +8,9 @@ import { createArticle } from "@/lib/actions/network";
 import { AudienceFields } from "@/components/network/AudienceFields";
 import { CoverField } from "@/components/network/CoverField";
 import { SensitiveField } from "@/components/network/SensitiveField";
-import { sendFormFile, UploadError } from "@/lib/client/upload";
+import { sendFormFile, uploadFile, UploadError } from "@/lib/client/upload";
+
+const storagePrefix = `${process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "") ?? ""}/storage/v1/object/public/article-images/`;
 
 export function ArticleForm({ choices, defaults }: { choices: AgeBand[]; defaults: AgeBand[] }) {
   const router = useRouter();
@@ -52,7 +54,14 @@ export function ArticleForm({ choices, defaults }: { choices: AgeBand[]; default
       </label>
       <div className="grid min-w-0 grid-cols-1 gap-2">
         <span className="text-sm font-semibold">Texte</span>
-        <ArticleWriter initial="" onChange={setBody} literal placeholder="Écrivez votre article ici." />
+        <ArticleWriter
+          initial=""
+          onChange={setBody}
+          literal
+          placeholder="Écrivez votre article ici. Le bouton Image ajoute une photo dans le texte."
+          onImage={async (file, progress) => (await uploadFile(file, "cover", progress)).url}
+          allowImage={(src) => src.startsWith(storagePrefix)}
+        />
         <p className={`text-xs ${body.length > maxArticleLength ? "text-danger" : "text-muted"}`}>
           {body.length.toLocaleString("fr-FR")} / {maxArticleLength.toLocaleString("fr-FR")} caractères, mise en forme comprise
         </p>

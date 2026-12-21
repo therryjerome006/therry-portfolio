@@ -105,7 +105,7 @@ export async function readAvatar(file: File) {
 }
 
 export async function readImage(file: File) {
-  if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) return { error: "La photo doit faire moins de 8 Mo." } as const;
+  if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) return { error: "La photo doit faire moins de 10 Mo." } as const;
   const body = Buffer.from(await file.arrayBuffer());
   const mime = imageKind(body);
   if (!mime) return { error: "Utilisez une photo JPEG, PNG ou WebP." } as const;
@@ -113,12 +113,12 @@ export async function readImage(file: File) {
 }
 
 export async function readVideo(file: File) {
-  if (file.size <= 0 || file.size > MAX_VIDEO_BYTES) return { error: "La vidéo doit faire moins de 25 Mo." } as const;
+  if (file.size <= 0 || file.size > MAX_VIDEO_BYTES) return { error: "La vidéo doit faire moins de 50 Mo." } as const;
   const body = Buffer.from(await file.arrayBuffer());
   if (!isMp4(body)) return { error: "Utilisez une vidéo MP4." } as const;
   const duration = mp4DurationSeconds(body);
   if (duration == null) return { error: "La durée de cette vidéo n'a pas pu être vérifiée." } as const;
-  if (duration > MAX_VIDEO_SECONDS) return { error: "Cette vidéo dépasse la durée maximale de 15 secondes." } as const;
+  if (duration > MAX_VIDEO_SECONDS) return { error: "Cette vidéo dépasse la durée maximale de 5 minutes." } as const;
   return { body, mime: "video/mp4", extension: "mp4", duration } as const;
 }
 

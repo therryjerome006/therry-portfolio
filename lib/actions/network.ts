@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { articleCategories, audienceChoices, canJoinSchool, isReportReason, maxArticleLength } from "@/lib/network/constants";
 import { deleteNetworkFile } from "@/lib/network/media";
 import { contentLevel, explicitMessage, isExplicit, refusedMessage } from "@/lib/network/safety";
-import { mediaFromForm } from "@/lib/network/uploads";
+import { articleImagePaths } from "@/lib/network/article-images";
+import { claimUpload, mediaFromForm } from "@/lib/network/uploads";
 import { ensureProfile } from "@/lib/social/queries";
 import { createClient } from "@/lib/supabase/server";
 import { plainText } from "@/lib/blog/plain";
@@ -275,6 +276,13 @@ export async function createArticle(formData: FormData): Promise<ActionState> {
   if (level === "explicit" || contentLevel(body) === "explicit") return { error: refusedMessage };
   const audience = chosenAudience(formData, current.ageBand);
   if ("error" in audience) return audience;
+
+  const imagePaths = articleImagePaths(body, current.userId);
+  if ("error" in imagePaths) return imagePaths;
+  for (const path of imagePaths) {
+    const checked = await claimUpload(current.userId, "cover", path);
+    if ("error" in checked) return { error: `Une image de l'article est refusée : ${checked.error}` };
+  }
 
   const coverMedia = await mediaFromForm(formData, "cover", "cover", current.userId);
   if (coverMedia && "error" in coverMedia) return { error: coverMedia.error };

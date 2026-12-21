@@ -75,8 +75,8 @@ export function Composer({
       </label>
       {kind !== "text" ? (
         <label className="grid gap-2 text-sm font-semibold">
-          {kind === "photo" ? "Photo" : "Vidéo MP4, 15 secondes maximum"}
-          <input name="file" type="file" required accept={kind === "photo" ? "image/jpeg,image/png,image/webp" : "video/mp4"} className="text-sm" />
+          {kind === "photo" ? "Photo, 10 Mo maximum" : "Vidéo, 5 minutes maximum"}
+          <input name="file" type="file" required accept={kind === "photo" ? "image/jpeg,image/png,image/webp" : "video/mp4,video/quicktime,video/webm,video/*"} className="text-sm" />
         </label>
       ) : null}
       {communities.length > 0 ? (
@@ -103,7 +103,8 @@ export function Composer({
       ) : null}
       <AudienceFields choices={choices} defaults={defaults} />
       <SensitiveField />
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      {kind === "video" ? <p className="text-xs leading-5 text-muted">Une vidéo de plus de 50 Mo est compressée dans votre navigateur avant l&apos;envoi. Gardez la page ouverte.</p> : null}
+      {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
       <div className="flex items-center gap-3">
         <button type="submit" className="btn btn-primary" disabled={pending}>
           {pending ? step || "Publication…" : "Publier"}

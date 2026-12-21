@@ -8,7 +8,22 @@ import { CodeBlock } from "@/components/blog/CodeBlock";
 import { articleSchema, withUnderline } from "@/lib/blog/format";
 import { highlightCode } from "@/lib/blog/highlight";
 
-const components: Components = {
+function Picture({ src, alt }: { src?: unknown; alt?: string }) {
+  const source = typeof src === "string" ? src : "";
+  if (!source) return null;
+  return (
+    <Image
+      src={source}
+      alt={alt ?? ""}
+      width={1200}
+      height={675}
+      className="h-auto w-full"
+      unoptimized
+    />
+  );
+}
+
+const baseComponents: Components = {
   a({ href, children }) {
     const external = Boolean(href?.startsWith("http"));
     return (
@@ -17,20 +32,7 @@ const components: Components = {
       </a>
     );
   },
-  img({ src, alt }) {
-    const source = typeof src === "string" ? src : "";
-    if (!source) return null;
-    return (
-      <Image
-        src={source}
-        alt={alt ?? ""}
-        width={1200}
-        height={675}
-        className="h-auto w-full"
-        unoptimized
-      />
-    );
-  },
+  img: ({ src, alt }) => <Picture src={src} alt={alt} />,
   pre({ children }) {
     return <>{children}</>;
   },
@@ -42,7 +44,11 @@ const components: Components = {
   },
 };
 
-export function ArticleContent({ content }: { content: string }) {
+// allowImage limits pictures to trusted addresses (members' articles: the site's storage).
+export function ArticleContent({ content, allowImage }: { content: string; allowImage?: (src: string) => boolean }) {
+  const components: Components = allowImage
+    ? { ...baseComponents, img: ({ src, alt }) => (typeof src === "string" && allowImage(src) ? <Picture src={src} alt={alt} /> : null) }
+    : baseComponents;
   return (
     <div className="prose-article">
       <ReactMarkdown

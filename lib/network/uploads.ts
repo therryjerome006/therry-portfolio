@@ -96,7 +96,7 @@ export async function claimUpload(userId: string, kind: UploadKind, path: string
     if (!isMp4(body)) return fail("Utilisez une vidéo MP4.");
     const duration = mp4DurationSeconds(body);
     if (duration == null) return fail("La durée de cette vidéo n'a pas pu être vérifiée.");
-    if (duration > MAX_VIDEO_SECONDS) return fail(`Cette vidéo dépasse la durée maximale de ${MAX_VIDEO_SECONDS} secondes.`);
+    if (duration > MAX_VIDEO_SECONDS + 0.5) return fail(`Cette vidéo dépasse la durée maximale de ${Math.round(MAX_VIDEO_SECONDS / 60)} minutes.`);
     return { url, mediaType: "video", mime: "video/mp4", size: body.length, duration };
   }
 

@@ -23,7 +23,7 @@ export default async function PublishPage({ searchParams }: { searchParams: Prom
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-6">
       <h1 className="text-2xl font-bold text-ink">Créer</h1>
-      <p className="mt-1 text-sm text-muted">Un twit, une photo ou une vidéo de 15 secondes. Les contenus pour adultes sont interdits.</p>
+      <p className="mt-1 text-sm text-muted">Un twit, une photo ou une vidéo de 5 minutes au plus.</p>
       <div className="mt-4">
         <Composer initialKind={kind} communities={communities} memberships={memberships} choices={audienceChoices(ageBand)} defaults={defaultAudience(ageBand)} />
       </div>

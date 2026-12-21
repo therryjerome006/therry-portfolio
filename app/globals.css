@@ -1601,3 +1601,14 @@ html[data-theme="dark"] .cover-wash {
 @media (prefers-reduced-motion: reduce) {
   .market-row { scroll-behavior: auto; }
 }
+
+.word-page .ProseMirror img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1rem auto;
+}
+
+.word-page .ProseMirror img.ProseMirror-selectednode {
+  outline: 3px solid var(--accent);
+}

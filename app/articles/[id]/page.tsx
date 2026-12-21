@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArticleContent } from "@/components/blog/ArticleContent";
 import { ArticleFrame } from "@/components/journal/ArticleFrame";
+import { isStoredArticleImage } from "@/lib/network/article-images";
 import { ReportButton } from "@/components/network/ReportButton";
 import { SensitiveGate } from "@/components/network/SensitiveGate";
 import { Engagement } from "@/components/social/Engagement";
@@ -86,10 +87,10 @@ export default async function CommunityArticlePage({ params }: Props) {
         ) : null}
         {"sensitive" in article && article.sensitive ? (
           <SensitiveGate label="Article sensible">
-            <ArticleContent content={article.body.replace(/([^\n])\n(?!\n)/g, "$1  \n")} />
+            <ArticleContent content={article.body.replace(/([^\n])\n(?!\n)/g, "$1  \n")} allowImage={article.editorial ? undefined : isStoredArticleImage} />
           </SensitiveGate>
         ) : (
-          <ArticleContent content={article.body.replace(/([^\n])\n(?!\n)/g, "$1  \n")} />
+          <ArticleContent content={article.body.replace(/([^\n])\n(?!\n)/g, "$1  \n")} allowImage={article.editorial ? undefined : isStoredArticleImage} />
         )}
         {article.tags.length > 0 ? (
           <p className="mt-6 text-sm text-muted">{article.tags.map((tag) => `#${tag}`).join(" ")}</p>

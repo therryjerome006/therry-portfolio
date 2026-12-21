@@ -44,9 +44,11 @@ export type ReportReason = (typeof reportReasons)[number]["value"];
 export const PAGE_SIZE = 8;
 // Same limit as the check on community_articles.body. Formatting marks count.
 export const maxArticleLength = 20_000;
-export const MAX_VIDEO_SECONDS = 15;
-export const MAX_VIDEO_BYTES = 26_214_400;
-export const MAX_IMAGE_BYTES = 8_388_608;
+// Same limits as the storage buckets and post_media (supabase/media-limits.sql).
+// 50 MB per file is the ceiling of the free Supabase plan.
+export const MAX_VIDEO_SECONDS = 300;
+export const MAX_VIDEO_BYTES = 52_428_800;
+export const MAX_IMAGE_BYTES = 10_485_760;
 export const MAX_AVATAR_BYTES = 2_097_152;
 
 export type AgeBand = (typeof ageBands)[number]["value"];
