@@ -14,6 +14,7 @@ async function withTrustedPath(request: NextRequest) {
   const policy = contentSecurityPolicy({
     nonce,
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    r2AccountId: process.env.R2_ACCOUNT_ID,
     dev: process.env.NODE_ENV === "development",
   });
   // Next reads the nonce from the request header and puts it on its own scripts.

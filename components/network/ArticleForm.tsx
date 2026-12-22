@@ -9,8 +9,7 @@ import { AudienceFields } from "@/components/network/AudienceFields";
 import { CoverField } from "@/components/network/CoverField";
 import { SensitiveField } from "@/components/network/SensitiveField";
 import { sendFormFile, uploadFile, UploadError } from "@/lib/client/upload";
-
-const storagePrefix = `${process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "") ?? ""}/storage/v1/object/public/article-images/`;
+import { isStoredArticleImage } from "@/lib/network/article-images";
 
 export function ArticleForm({ choices, defaults }: { choices: AgeBand[]; defaults: AgeBand[] }) {
   const router = useRouter();
@@ -60,7 +59,7 @@ export function ArticleForm({ choices, defaults }: { choices: AgeBand[]; default
           literal
           placeholder="Écrivez votre article ici. Le bouton Image ajoute une photo dans le texte."
           onImage={async (file, progress) => (await uploadFile(file, "cover", progress)).url}
-          allowImage={(src) => src.startsWith(storagePrefix)}
+          allowImage={isStoredArticleImage}
         />
         <p className={`text-xs ${body.length > maxArticleLength ? "text-danger" : "text-muted"}`}>
           {body.length.toLocaleString("fr-FR")} / {maxArticleLength.toLocaleString("fr-FR")} caractères, mise en forme comprise

@@ -1,15 +1,20 @@
 "use client";
 
-import { MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS } from "../network/constants.ts";
+import { MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, SUPABASE_FILE_LIMIT } from "../network/constants.ts";
 
 export class VideoError extends Error {}
 
-// What the compressed file aims for: under the limit with room for the MP4 header.
-const targetBytes = MAX_VIDEO_BYTES * 0.9;
+// Largest file the storage takes: 60 MB on R2, 50 MB while files still go to Supabase.
+export function videoByteLimit() {
+  return process.env.NEXT_PUBLIC_R2_PUBLIC_URL ? MAX_VIDEO_BYTES : Math.min(MAX_VIDEO_BYTES, SUPABASE_FILE_LIMIT);
+}
+
+// What the compressed file aims for: under both limits, with room for the MP4 header.
+const targetBytes = Math.min(MAX_VIDEO_BYTES, SUPABASE_FILE_LIMIT) * 0.9;
 const audioBitrate = 96_000;
 
-export function videoLimitLabel() {
-  return `${Math.round(MAX_VIDEO_SECONDS / 60)} minutes et ${Math.round(MAX_VIDEO_BYTES / 1_048_576)} Mo`;
+function megabytes(bytes: number) {
+  return `${Math.round(bytes / 1_048_576)} Mo`;
 }
 
 // Picks a bitrate that fits the whole video under the limit, then a size that suits it.
@@ -35,7 +40,8 @@ export async function prepareVideo(file: File, onProgress?: (percent: number) =>
       throw new VideoError("Cette vidéo n'a pas pu être lue. Essayez une vidéo MP4 ou MOV.");
     }
     if (duration > MAX_VIDEO_SECONDS + 0.5) throw new VideoError(`La vidéo dure plus de ${Math.round(MAX_VIDEO_SECONDS / 60)} minutes. Raccourcissez-la avant de l'envoyer.`);
-    if (file.type === "video/mp4" && file.size <= MAX_VIDEO_BYTES) return file;
+    const limit = videoByteLimit();
+    if (file.type === "video/mp4" && file.size <= limit) return file;
 
     const track = await input.getPrimaryVideoTrack();
     if (!track) throw new VideoError("Ce fichier ne contient pas d'image vidéo.");
@@ -48,13 +54,13 @@ export async function prepareVideo(file: File, onProgress?: (percent: number) =>
       audio: { codec: "aac", quality: new Quality({ bitrate: audioBitrate }), numberOfChannels: 2, sampleRate: 44_100 },
     });
     if (!conversion.isValid) {
-      throw new VideoError("Ce navigateur ne sait pas réduire cette vidéo. Ouvrez le site dans Chrome ou Safari à jour, ou envoyez une vidéo MP4 de moins de 50 Mo.");
+      throw new VideoError(`Ce navigateur ne sait pas réduire cette vidéo. Ouvrez le site dans Chrome ou Safari à jour, ou envoyez une vidéo MP4 de moins de ${megabytes(limit)}.`);
     }
     conversion.onProgress = (progress) => onProgress?.(Math.round(progress * 100));
     await conversion.execute();
     const buffer = output.target.buffer;
     if (!buffer) throw new VideoError("La compression de la vidéo a échoué. Réessayez.");
-    if (buffer.byteLength > MAX_VIDEO_BYTES) throw new VideoError("Même compressée, la vidéo dépasse 50 Mo. Raccourcissez-la.");
+    if (buffer.byteLength > limit) throw new VideoError(`Même compressée, la vidéo dépasse ${megabytes(limit)}. Raccourcissez-la.`);
     return new File([buffer], `${file.name.replace(/\.[^.]+$/, "") || "video"}.mp4`, { type: "video/mp4" });
   } catch (error) {
     if (error instanceof VideoError) throw error;

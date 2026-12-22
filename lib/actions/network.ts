@@ -279,8 +279,8 @@ export async function createArticle(formData: FormData): Promise<ActionState> {
 
   const imagePaths = articleImagePaths(body, current.userId);
   if ("error" in imagePaths) return imagePaths;
-  for (const path of imagePaths) {
-    const checked = await claimUpload(current.userId, "cover", path);
+  for (const image of imagePaths) {
+    const checked = await claimUpload(current.userId, "cover", image.path, image.r2);
     if ("error" in checked) return { error: `Une image de l'article est refusée : ${checked.error}` };
   }
 

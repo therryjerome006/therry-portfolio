@@ -103,7 +103,7 @@ export function Composer({
       ) : null}
       <AudienceFields choices={choices} defaults={defaults} />
       <SensitiveField />
-      {kind === "video" ? <p className="text-xs leading-5 text-muted">Une vidéo de plus de 50 Mo est compressée dans votre navigateur avant l&apos;envoi. Gardez la page ouverte.</p> : null}
+      {kind === "video" ? <p className="text-xs leading-5 text-muted">Une vidéo trop lourde est compressée dans votre navigateur avant l&apos;envoi. Gardez la page ouverte.</p> : null}
       {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
       <div className="flex items-center gap-3">
         <button type="submit" className="btn btn-primary" disabled={pending}>

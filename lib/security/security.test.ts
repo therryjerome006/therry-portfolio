@@ -44,3 +44,9 @@ test("la politique n'autorise que les scripts du site", () => {
   assert.match(policy, /connect-src 'self' https:\/\/x\.supabase\.co wss:\/\/x\.supabase\.co /);
   assert.doesNotMatch(policy, /unsafe-eval/);
 });
+
+test("les envois vers R2 ne visent que le compte du site", () => {
+  const account = "0123456789abcdef0123456789abcdef";
+  assert.match(contentSecurityPolicy({ nonce: "n", r2AccountId: account }), new RegExp(`connect-src 'self' https://${account}\\.r2\\.cloudflarestorage\\.com `));
+  assert.doesNotMatch(contentSecurityPolicy({ nonce: "n", r2AccountId: "evil.com x" }), /r2\.cloudflarestorage|evil/);
+});

@@ -1,8 +1,8 @@
-type Options = { nonce: string; supabaseUrl?: string; dev?: boolean };
+type Options = { nonce: string; supabaseUrl?: string; r2AccountId?: string; dev?: boolean };
 
 // What a page may load. Only scripts carrying this request's nonce run, so a script slipped
 // into a post, a name or an article does nothing even if an escaping bug lets it through.
-export function contentSecurityPolicy({ nonce, supabaseUrl, dev = false }: Options) {
+export function contentSecurityPolicy({ nonce, supabaseUrl, r2AccountId, dev = false }: Options) {
   let supabase: string[] = [];
   try {
     const url = new URL(supabaseUrl ?? "");
@@ -10,6 +10,8 @@ export function contentSecurityPolicy({ nonce, supabaseUrl, dev = false }: Optio
   } catch {
     // Without Supabase the site still renders its static parts.
   }
+  // The browser sends members' photos and videos straight to the Cloudflare R2 bucket.
+  const r2 = /^[0-9a-f]{32}$/i.test(r2AccountId?.trim() ?? "") ? [`https://${r2AccountId?.trim()}.r2.cloudflarestorage.com`] : [];
   const directives: [string, string[]][] = [
     ["default-src", ["'self'"]],
     ["script-src", ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...(dev ? ["'unsafe-eval'"] : [])]],
@@ -19,7 +21,7 @@ export function contentSecurityPolicy({ nonce, supabaseUrl, dev = false }: Optio
     ["img-src", ["'self'", "data:", "blob:", "https:"]],
     ["media-src", ["'self'", "blob:", "https:"]],
     ["font-src", ["'self'", "data:"]],
-    ["connect-src", ["'self'", ...supabase, "https://api.pwnedpasswords.com", ...(dev ? ["ws:"] : [])]],
+    ["connect-src", ["'self'", ...supabase, ...r2, "https://api.pwnedpasswords.com", ...(dev ? ["ws:"] : [])]],
     ["frame-src", ["https://challenges.cloudflare.com", "https://www.youtube-nocookie.com", "https://player.vimeo.com"]],
     ["object-src", ["'none'"]],
     ["base-uri", ["'self'"]],

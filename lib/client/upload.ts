@@ -43,8 +43,8 @@ export class UploadError extends Error {
   }
 }
 
-// Sends a file straight to Supabase Storage and returns its storage path. Photos are
-// resized first, and videos compressed when they are over the limit.
+// Sends a file straight to storage (R2, or Supabase for profile photos) and returns its
+// path and address. Photos are resized first, and videos compressed when over the limit.
 export async function uploadFile(value: File, kind: Kind, onProgress?: (label: string) => void) {
   if (kind !== "video" && value.size > MAX_IMAGE_BYTES) throw new UploadError("La photo doit faire moins de 10 Mo.");
   onProgress?.(kind === "video" ? "Lecture de la vidéo…" : "Préparation de la photo…");
@@ -56,14 +56,21 @@ export async function uploadFile(value: File, kind: Kind, onProgress?: (label: s
   }
   const prepared = await prepareUpload(kind, file.type, file.size);
   if ("error" in prepared) throw new UploadError(prepared.error, prepared.auth === true);
+  onProgress?.(kind === "video" ? "Envoi de la vidéo…" : "Envoi de la photo…");
+  const failed = "L'envoi du fichier a échoué. Vérifiez votre connexion et réessayez.";
+  if (prepared.target === "r2") {
+    // Type and size are part of the signature: the request must carry exactly these.
+    const response = await fetch(prepared.url, { method: "PUT", headers: prepared.headers, body: file }).catch(() => null);
+    if (!response?.ok) throw new UploadError(failed);
+    return { path: prepared.path, url: prepared.publicUrl };
+  }
   const supabase = browserClient();
   if (!supabase) throw new UploadError("L'envoi de fichiers n'est pas disponible.");
-  onProgress?.(kind === "video" ? "Envoi de la vidéo…" : "Envoi de la photo…");
   const { error } = await supabase.storage.from(prepared.bucket).uploadToSignedUrl(prepared.path, prepared.token, file, {
     contentType: file.type,
   });
-  if (error) throw new UploadError("L'envoi du fichier a échoué. Vérifiez votre connexion et réessayez.");
-  return { path: prepared.path, url: supabase.storage.from(prepared.bucket).getPublicUrl(prepared.path).data.publicUrl };
+  if (error) throw new UploadError(failed);
+  return { path: prepared.path, url: prepared.publicUrl };
 }
 
 // Sends the file of a form field, then replaces the field with "<field>Upload" (the storage
