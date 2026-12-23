@@ -87,7 +87,7 @@ export default async function DiscoverPage() {
             Tout voir
           </Link>
         </div>
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="community-grid grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {communities.slice(0, 6).map((community) => (
             <li key={community.id}>
               <CommunityCard community={community} />

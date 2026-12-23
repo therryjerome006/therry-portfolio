@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   BookOpenCheck,
   Briefcase,
@@ -16,10 +16,10 @@ import {
   ShieldAlert,
   Sparkles,
   Trophy,
-  X,
   type LucideIcon,
 } from "lucide-react";
 import { logout } from "@/lib/actions/auth";
+import { Sheet } from "@/components/layout/Sheet";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import type { Pending } from "@/lib/admin/dashboard";
 
@@ -114,17 +114,15 @@ function Brand() {
   );
 }
 
-// Admin menu: a rail on computers, a sheet on phones. Badges count what waits for a decision.
+// The phone's bottom bar: the places visited most, then the whole menu.
+const dock = ["/admin", "/admin/relecture", "/admin/reseau", "/admin/studio"];
+const shortLabels: Record<string, string> = { "/admin": "Tableau", "/admin/reseau": "Réseau" };
+
+// Admin menu: a rail on computers; on phones a bottom bar and a sheet with every section.
+// Badges count what waits for a decision.
 export function AdminNav({ pending }: { pending: Pending }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
 
   const total = groups.flatMap((group) => group.items).reduce((all, item) => all + (item.badge?.(pending) ?? 0), 0);
 
@@ -144,19 +142,43 @@ export function AdminNav({ pending }: { pending: Pending }) {
 
       <header className="admin-bar">
         <Brand />
-        <button type="button" className="icon-button relative" aria-expanded={open} aria-controls="admin-sheet" aria-label={open ? "Fermer le menu" : "Ouvrir le menu"} onClick={() => setOpen((value) => !value)}>
-          {open ? <X size={22} /> : <Menu size={22} />}
-          {!open && total > 0 ? <span className="admin-dot" aria-hidden="true" /> : null}
-        </button>
+        <Link href="/" className="icon-button" aria-label="Voir le site">
+          <ExternalLink size={20} aria-hidden="true" />
+        </Link>
       </header>
-      {open ? (
-        <div id="admin-sheet" className="admin-sheet" onClick={(event) => (event.target as HTMLElement).closest("a") && setOpen(false)}>
+      <nav className="admin-dock" aria-label="Administration">
+        <ul>
+          {dock.map((href) => {
+            const item = groups.flatMap((group) => group.items).find((entry) => entry.href === href)!;
+            const active = isActive(href, pathname);
+            const badge = item.badge?.(pending) ?? 0;
+            return (
+              <li key={href}>
+                <Link href={href} className="admin-dock-link" aria-current={active ? "page" : undefined}>
+                  <item.icon size={21} strokeWidth={active ? 2.3 : 1.8} aria-hidden="true" />
+                  <span>{shortLabels[href] ?? item.label}</span>
+                  {badge > 0 ? <span className="admin-dot" aria-label={`${badge} à traiter`} /> : null}
+                </Link>
+              </li>
+            );
+          })}
+          <li>
+            <button type="button" className="admin-dock-link" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+              <Menu size={21} strokeWidth={1.8} aria-hidden="true" />
+              <span>Menu</span>
+              {total > 0 ? <span className="admin-dot" aria-hidden="true" /> : null}
+            </button>
+          </li>
+        </ul>
+      </nav>
+      <Sheet open={open} onClose={() => setOpen(false)} label="Administration">
+        <div onClick={(event) => (event.target as HTMLElement).closest("a") && setOpen(false)}>
           <Links pending={pending} pathname={pathname} />
           <div className="mt-6">
             <Footer />
           </div>
         </div>
-      ) : null}
+      </Sheet>
     </>
   );
 }

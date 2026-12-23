@@ -155,7 +155,7 @@ export function Magazine({ items, rubrique }: { items: JournalItem[]; rubrique?:
 function StoryCard({ item }: { item: JournalItem }) {
   return (
     <li>
-      <article className="panel flex h-full flex-col overflow-hidden">
+      <article className="story-card panel flex h-full flex-col overflow-hidden">
         <Link href={item.href} className="block overflow-hidden">
           <Cover item={item} className="aspect-[16/10] w-full" />
         </Link>

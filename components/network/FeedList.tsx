@@ -47,7 +47,7 @@ export function FeedList({ tab, initial, initialHasMore }: { tab: string; initia
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-4">
+      <div className="feed-stack grid grid-cols-1 gap-4">
         {posts.map((post) => (
           <PostCard key={post.id} post={post} />
         ))}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { Search } from "lucide-react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { MegaMenu } from "@/components/talents/MegaMenu";
@@ -30,7 +31,10 @@ export default async function TalentsLayout({ children }: { children: ReactNode 
           <form className="market-search" action="/talents/recherche">
             <label className="sr-only" htmlFor="market-q">Recherche</label>
             <input id="market-q" name="q" placeholder="Quel service cherchez-vous aujourd'hui ?" />
-            <button type="submit">Rechercher un service</button>
+            <button type="submit" aria-label="Rechercher un service">
+              <Search size={17} aria-hidden="true" />
+              <span className="market-search-label">Rechercher un service</span>
+            </button>
           </form>
           <nav className="market-tools" aria-label="Compte marketplace">
             <Link href="/">Retourner à la communauté</Link>

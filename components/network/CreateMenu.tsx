@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ImageIcon, Newspaper, PenLine, Plus, Video, X } from "lucide-react";
+import { Sheet } from "@/components/layout/Sheet";
 
 const items = [
   { href: "/publier?type=text", label: "Twit", hint: "Un texte court", icon: PenLine },
@@ -27,7 +28,8 @@ export function CreateMenu({ variant = "bar" }: { variant?: "bar" | "rail" }) {
   }, [open, variant]);
 
   useEffect(() => {
-    if (!open) return;
+    // The phone's sheet handles its own closing.
+    if (!open || variant === "bar") return;
     function onPointer(event: PointerEvent) {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     }
@@ -40,7 +42,7 @@ export function CreateMenu({ variant = "bar" }: { variant?: "bar" | "rail" }) {
       window.removeEventListener("pointerdown", onPointer);
       window.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, variant]);
 
   return (
     <div ref={root} className="relative">
@@ -48,15 +50,31 @@ export function CreateMenu({ variant = "bar" }: { variant?: "bar" | "rail" }) {
         type="button"
         className={variant === "rail" ? "create-button is-rail" : "create-button"}
         aria-expanded={open}
-        aria-haspopup="menu"
+        aria-haspopup={variant === "rail" ? "menu" : "dialog"}
         aria-label={open ? "Fermer la création" : "Créer"}
         onClick={() => setOpen((value) => !value)}
       >
-        {open ? <X size={22} /> : <Plus size={22} strokeWidth={2.4} />}
+        {open && variant === "rail" ? <X size={22} /> : <Plus size={22} strokeWidth={2.4} />}
         {variant === "rail" ? <span className="rail-label">Créer</span> : null}
       </button>
-      {open ? (
-        <div ref={menu} className={`create-menu ${variant === "rail" ? "is-rail" : "is-bar"}`} role="menu" aria-label="Créer">
+      {variant === "bar" ? (
+        <Sheet open={open} onClose={() => setOpen(false)} label="Créer">
+          <ul className="create-tiles">
+            {items.map((item) => (
+              <li key={item.href}>
+                <Link href={item.href} className="create-tile" onClick={() => setOpen(false)}>
+                  <span className="create-icon">
+                    <item.icon size={22} />
+                  </span>
+                  <span className="font-semibold">{item.label}</span>
+                  <span className="text-xs text-muted">{item.hint}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Sheet>
+      ) : open ? (
+        <div ref={menu} className="create-menu is-rail" role="menu" aria-label="Créer">
           {items.map((item) => (
             <Link key={item.href} href={item.href} role="menuitem" className="create-item" onClick={() => setOpen(false)}>
               <span className="create-icon">
