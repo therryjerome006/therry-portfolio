@@ -12,16 +12,16 @@ function supabaseHostname() {
 
 const storageHost = supabaseHostname();
 
-// Public address of the Cloudflare R2 bucket (members' photos and videos).
-function r2Hostname() {
+// Public address of the S3 store (members' photos and videos).
+function mediaHostname() {
   try {
-    return new URL(process.env.NEXT_PUBLIC_R2_PUBLIC_URL ?? "").hostname || null;
+    return new URL(process.env.NEXT_PUBLIC_MEDIA_URL ?? "").hostname || null;
   } catch {
     return null;
   }
 }
 
-const r2Host = r2Hostname();
+const mediaHost = mediaHostname();
 
 // The Content-Security-Policy is per request: see proxy.ts.
 const securityHeaders = [
@@ -52,7 +52,7 @@ const nextConfig: NextConfig = {
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
     remotePatterns: [
       ...(storageHost ? [{ protocol: "https" as const, hostname: storageHost, pathname: "/storage/v1/object/public/**" }] : []),
-      ...(r2Host ? [{ protocol: "https" as const, hostname: r2Host, pathname: "/**" }] : []),
+      ...(mediaHost ? [{ protocol: "https" as const, hostname: mediaHost, pathname: "/**" }] : []),
     ],
   },
 };

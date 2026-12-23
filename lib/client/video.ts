@@ -4,9 +4,9 @@ import { MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, SUPABASE_FILE_LIMIT } from "../netw
 
 export class VideoError extends Error {}
 
-// Largest file the storage takes: 60 MB on R2, 50 MB while files still go to Supabase.
+// Largest file the storage takes: 60 MB in the S3 store, 50 MB while files still go to Supabase.
 export function videoByteLimit() {
-  return process.env.NEXT_PUBLIC_R2_PUBLIC_URL ? MAX_VIDEO_BYTES : Math.min(MAX_VIDEO_BYTES, SUPABASE_FILE_LIMIT);
+  return process.env.NEXT_PUBLIC_MEDIA_URL ? MAX_VIDEO_BYTES : Math.min(MAX_VIDEO_BYTES, SUPABASE_FILE_LIMIT);
 }
 
 // What the compressed file aims for: under both limits, with room for the MP4 header.

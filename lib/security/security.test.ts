@@ -45,8 +45,7 @@ test("la politique n'autorise que les scripts du site", () => {
   assert.doesNotMatch(policy, /unsafe-eval/);
 });
 
-test("les envois vers R2 ne visent que le compte du site", () => {
-  const account = "0123456789abcdef0123456789abcdef";
-  assert.match(contentSecurityPolicy({ nonce: "n", r2AccountId: account }), new RegExp(`connect-src 'self' https://${account}\\.r2\\.cloudflarestorage\\.com `));
-  assert.doesNotMatch(contentSecurityPolicy({ nonce: "n", r2AccountId: "evil.com x" }), /r2\.cloudflarestorage|evil/);
+test("les envois directs ne visent que le stockage configuré", () => {
+  assert.match(contentSecurityPolicy({ nonce: "n", storageHost: "s3.eu-central-003.backblazeb2.com" }), /connect-src 'self' https:\/\/s3\.eu-central-003\.backblazeb2\.com /);
+  assert.doesNotMatch(contentSecurityPolicy({ nonce: "n", storageHost: "evil.com x" }), /evil/);
 });

@@ -1,5 +1,5 @@
 import { MAX_AVATAR_BYTES, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS } from "@/lib/network/constants";
-import { r2Config, r2Delete, r2Get, r2PublicUrl, r2Put } from "@/lib/network/r2";
+import { storeConfig, storeDelete, storeGet, storePublicUrl, storePut } from "@/lib/network/object-store";
 
 const buckets = {
   avatar: "avatars",
@@ -55,26 +55,26 @@ export function extensionFor(mime: string) {
   return "";
 }
 
-// Where a bucket's files go: R2 when it is set up, except profile photos (Supabase).
-function r2For(bucket: string) {
-  return bucket === buckets.avatar ? null : r2Config();
+// Where a bucket's files go: the S3 store when it is set up, except profile photos (Supabase).
+function storeFor(bucket: string) {
+  return bucket === buckets.avatar ? null : storeConfig();
 }
 
 export function networkFileUrl(bucket: NetworkBucket, path: string) {
-  const r2 = r2For(bucket);
-  if (r2) return `${r2.publicUrl}/${bucket}/${path}`;
+  const store = storeFor(bucket);
+  if (store) return `${store.publicUrl}/${bucket}/${path}`;
   return `${config().base}/storage/v1/object/public/${bucket}/${path}`;
 }
 
-// Bucket and path of a file of ours, from its public URL (R2 or Supabase).
-export function networkFileRef(url: string): { bucket: NetworkBucket; path: string; r2: boolean } | null {
-  const r2Base = r2PublicUrl();
+// Bucket and path of a file of ours, from its public URL (S3 store or Supabase).
+export function networkFileRef(url: string): { bucket: NetworkBucket; path: string; external: boolean } | null {
+  const storeBase = storePublicUrl();
   const supabaseBase = config().base;
   let rest = "";
-  let r2 = false;
-  if (r2Base && url.startsWith(`${r2Base}/`)) {
-    rest = url.slice(r2Base.length + 1);
-    r2 = true;
+  let external = false;
+  if (storeBase && url.startsWith(`${storeBase}/`)) {
+    rest = url.slice(storeBase.length + 1);
+    external = true;
   } else if (supabaseBase && url.startsWith(`${supabaseBase}/storage/v1/object/public/`)) {
     rest = url.slice(`${supabaseBase}/storage/v1/object/public/`.length);
   } else return null;
@@ -84,15 +84,15 @@ export function networkFileRef(url: string): { bucket: NetworkBucket; path: stri
   const path = decodeURIComponent(rest.slice(slash + 1));
   if (!Object.values(buckets).includes(bucket)) return null;
   if (!/^[a-z0-9/_-]+\.[a-z0-9]+$/i.test(path) || path.includes("..")) return null;
-  return { bucket, path, r2 };
+  return { bucket, path, external };
 }
 
 export async function uploadNetworkFile(bucket: NetworkBucket, path: string, body: Buffer, mime: string, upsert = false) {
   if (!/^[a-z0-9/_-]+\.[a-z0-9]+$/i.test(path)) throw new Error("Chemin de fichier invalide.");
-  const r2 = r2For(bucket);
-  if (r2) {
-    // R2 always overwrites; paths carry a fresh UUID, so only a re-upload reaches one twice.
-    await r2Put(r2, `${bucket}/${path}`, body, mime);
+  const store = storeFor(bucket);
+  if (store) {
+    // Paths carry a fresh UUID, so only the EXIF clean-up writes a file twice.
+    await storePut(store, `${bucket}/${path}`, body, mime);
     return networkFileUrl(bucket, path);
   }
   const { base, key } = config();
@@ -113,9 +113,9 @@ export async function uploadNetworkFile(bucket: NetworkBucket, path: string, bod
 }
 
 // Reads a stored file with the server's rights.
-export async function readNetworkFile(bucket: NetworkBucket, path: string, onR2: boolean) {
-  const r2 = onR2 ? r2For(bucket) : null;
-  if (onR2) return r2 ? r2Get(r2, `${bucket}/${path}`) : null;
+export async function readNetworkFile(bucket: NetworkBucket, path: string, external: boolean) {
+  const store = external ? storeFor(bucket) : null;
+  if (external) return store ? storeGet(store, `${bucket}/${path}`) : null;
   const { base, key } = config();
   if (!base || !key) return null;
   const response = await fetch(`${base}/storage/v1/object/${bucket}/${path}`, {
@@ -129,9 +129,9 @@ export async function readNetworkFile(bucket: NetworkBucket, path: string, onR2:
 export async function deleteNetworkFile(url: string) {
   const ref = networkFileRef(url);
   if (!ref) return;
-  if (ref.r2) {
-    const r2 = r2Config();
-    if (r2) await r2Delete(r2, `${ref.bucket}/${ref.path}`);
+  if (ref.external) {
+    const store = storeConfig();
+    if (store) await storeDelete(store, `${ref.bucket}/${ref.path}`);
     return;
   }
   const { base, key } = config();

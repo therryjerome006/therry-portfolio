@@ -15,13 +15,13 @@ import {
   uploadNetworkFile,
   type NetworkBucket,
 } from "@/lib/network/media";
-import { r2Config, signR2Upload } from "@/lib/network/r2";
+import { signStoreUpload, storeConfig } from "@/lib/network/object-store";
 import { stripJpegExif } from "@/lib/talents/files";
 
 // Members' files go straight from the browser to storage with a signed URL, so they never
-// pass through a Vercel function (about 4.5 MB per request): Cloudflare R2 for posts and
-// articles, Supabase Storage for profile photos (and for everything while R2 is not set
-// up). The server signs the upload, then checks the stored file before any post points to it.
+// pass through a Vercel function (about 4.5 MB per request): an S3 store (Backblaze B2,
+// Cloudflare R2…) for posts and articles, Supabase Storage for profile photos (and for
+// everything while the store is not set up). The server signs the upload, then checks the stored file before any post points to it.
 
 export type UploadKind = "photo" | "video" | "cover" | "avatar";
 
@@ -53,18 +53,18 @@ function limitLabel(bytes: number) {
   return `${Math.round(bytes / 1_048_576)} Mo`;
 }
 
-function onR2(kind: UploadKind) {
-  return kind === "avatar" ? null : r2Config();
+function onStore(kind: UploadKind) {
+  return kind === "avatar" ? null : storeConfig();
 }
 
 export type SignedUpload =
-  | { target: "r2"; path: string; url: string; headers: Record<string, string>; publicUrl: string }
+  | { target: "s3"; path: string; url: string; headers: Record<string, string>; publicUrl: string }
   | { target: "supabase"; bucket: string; path: string; token: string; publicUrl: string };
 
 export async function signUpload(userId: string, kind: UploadKind, mime: string, size: number): Promise<SignedUpload | { error: string }> {
   const rule = rules[kind];
-  const r2 = onR2(kind);
-  const maxBytes = r2 ? rule.maxBytes : Math.min(rule.maxBytes, SUPABASE_FILE_LIMIT);
+  const store = onStore(kind);
+  const maxBytes = store ? rule.maxBytes : Math.min(rule.maxBytes, SUPABASE_FILE_LIMIT);
   if (!rule.mimes.includes(mime)) {
     return { error: kind === "video" ? "Utilisez une vidéo MP4." : "Utilisez une photo JPEG, PNG ou WebP." };
   }
@@ -73,9 +73,9 @@ export async function signUpload(userId: string, kind: UploadKind, mime: string,
   }
   const path = `${userId}/${crypto.randomUUID()}.${extensionFor(mime)}`;
   const publicUrl = networkFileUrl(rule.bucket, path);
-  if (r2) {
-    const signed = signR2Upload(r2, `${rule.bucket}/${path}`, mime, size);
-    return { target: "r2", path, url: signed.url, headers: signed.headers, publicUrl };
+  if (store) {
+    const signed = signStoreUpload(store, `${rule.bucket}/${path}`, mime, size);
+    return { target: "s3", path, url: signed.url, headers: signed.headers, publicUrl };
   }
   const admin = storageAdmin();
   if (!admin) return { error: "L'envoi de fichiers n'est pas disponible." };
@@ -85,19 +85,19 @@ export async function signUpload(userId: string, kind: UploadKind, mime: string,
 }
 
 // Checks a file the browser uploaded with signUpload. Anything wrong deletes it.
-// r2 says where the file is; by default, where new files of this kind go.
-export async function claimUpload(userId: string, kind: UploadKind, path: string, r2 = onR2(kind) !== null): Promise<StoredMedia | { error: string }> {
+// external says where the file is; by default, where new files of this kind go.
+export async function claimUpload(userId: string, kind: UploadKind, path: string, external = onStore(kind) !== null): Promise<StoredMedia | { error: string }> {
   const rule = rules[kind];
   const owned = new RegExp(`^${userId}/[0-9a-f-]{36}\\.(jpg|png|webp|mp4)$`);
   if (!owned.test(path)) return { error: "Ce fichier n'a pas été envoyé par votre compte." };
   // A file is checked where new files of its kind go, so a re-upload below stays beside it.
-  if (r2 !== (onR2(kind) !== null)) return { error: "Ce fichier vient d'un ancien envoi. Ajoutez-le à nouveau." };
-  const url = r2 ? networkFileUrl(rule.bucket, path) : supabaseFileUrl(rule.bucket, path);
+  if (external !== (onStore(kind) !== null)) return { error: "Ce fichier vient d'un ancien envoi. Ajoutez-le à nouveau." };
+  const url = external ? networkFileUrl(rule.bucket, path) : supabaseFileUrl(rule.bucket, path);
   const fail = async (error: string) => {
     await deleteNetworkFile(url).catch(() => undefined);
     return { error };
   };
-  const body = await readNetworkFile(rule.bucket, path, r2);
+  const body = await readNetworkFile(rule.bucket, path, external);
   if (!body) return { error: "Le fichier envoyé est introuvable. Réessayez." };
   if (body.length === 0 || body.length > rule.maxBytes) return fail(`Le fichier doit faire moins de ${limitLabel(rule.maxBytes)}.`);
 

@@ -43,7 +43,7 @@ export class UploadError extends Error {
   }
 }
 
-// Sends a file straight to storage (R2, or Supabase for profile photos) and returns its
+// Sends a file straight to storage (the S3 store, or Supabase for profile photos) and returns its
 // path and address. Photos are resized first, and videos compressed when over the limit.
 export async function uploadFile(value: File, kind: Kind, onProgress?: (label: string) => void) {
   if (kind !== "video" && value.size > MAX_IMAGE_BYTES) throw new UploadError("La photo doit faire moins de 10 Mo.");
@@ -58,7 +58,7 @@ export async function uploadFile(value: File, kind: Kind, onProgress?: (label: s
   if ("error" in prepared) throw new UploadError(prepared.error, prepared.auth === true);
   onProgress?.(kind === "video" ? "Envoi de la vidéo…" : "Envoi de la photo…");
   const failed = "L'envoi du fichier a échoué. Vérifiez votre connexion et réessayez.";
-  if (prepared.target === "r2") {
+  if (prepared.target === "s3") {
     // Type and size are part of the signature: the request must carry exactly these.
     const response = await fetch(prepared.url, { method: "PUT", headers: prepared.headers, body: file }).catch(() => null);
     if (!response?.ok) throw new UploadError(failed);
