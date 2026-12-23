@@ -18,8 +18,18 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   const watching = pathname.startsWith("/regarder");
   const developer = developerPages.some((page) => pathname === page || pathname.startsWith(`${page}/`));
 
-  if (admin || market) {
-    return <main id="contenu" className={market ? "market-root" : undefined}>{children}</main>;
+  if (admin) return <main id="contenu">{children}</main>;
+
+  // The talents market keeps its own header; on a phone it shares the app's bottom bar.
+  if (market) {
+    return (
+      <>
+        <main id="contenu" className="market-root">
+          {children}
+        </main>
+        <BottomNav />
+      </>
+    );
   }
 
   return (
@@ -27,7 +37,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
       <SideRail night={watching} />
       <div className="app-main">
         {watching ? null : <Navbar />}
-        <main id="contenu" className={watching ? undefined : "pb-24 lg:pb-10"}>
+        <main id="contenu" className={watching ? undefined : `pb-24 lg:pb-10${developer ? " dev-pages" : ""}`}>
           {children}
         </main>
         {developer ? <Footer /> : null}

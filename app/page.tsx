@@ -20,7 +20,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const [feed, communities] = await Promise.all([loadFeed(tab, 0), loadCommunities()]);
 
   return (
-    <div className="mx-auto grid w-full max-w-[34rem] grid-cols-1 gap-3 px-3 pb-6 sm:px-4 lg:pt-4">
+    <div className="feed-page mx-auto grid w-full max-w-[34rem] grid-cols-1 gap-3 px-3 pb-6 sm:px-4 lg:pt-4">
       <CommunityRing communities={communities} />
       <SectionTabs
         label="Fil"

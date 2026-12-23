@@ -6,6 +6,7 @@ import { profile, siteDescription } from "@/data/profile";
 import { getSiteUrl } from "@/lib/site";
 import { headers } from "next/headers";
 import "./globals.css";
+import "./mobile.css";
 
 // Cobalt: Bricolage Grotesque for the whole interface. Instrument Sans stays for the
 // talents market, which keeps its own look.

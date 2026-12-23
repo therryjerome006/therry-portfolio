@@ -16,7 +16,7 @@ function initials(name: string) {
 function AuthPrompt({ path }: { path: string }) {
   const next = encodeURIComponent(path);
   return (
-    <div className="border border-line bg-[#f7fbff] px-4 py-4" role="dialog" aria-label="Connexion requise">
+    <div className="rounded-2xl bg-soft px-4 py-4" role="dialog" aria-label="Connexion requise">
       <p className="text-sm font-semibold text-ink">Connectez-vous pour interagir avec ce contenu.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Link href={`/connexion?next=${next}`} className="btn btn-primary h-10 min-h-0 px-3">
@@ -199,13 +199,13 @@ export function EngagementPanel({
   }
 
   return (
-    <section id="interactions" className="mt-8 panel p-4 sm:p-5">
+    <section id="interactions" className="engagement mt-8 panel p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
           onClick={like}
           aria-pressed={liked}
-          className={`inline-flex h-10 items-center gap-2 border px-3 text-sm font-semibold ${liked ? "border-[#9f1239] bg-[#fff1f4] text-[#9f1239]" : "border-line text-ink"}`}
+          className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold ${liked ? "bg-like/12 text-like" : "bg-soft text-ink"}`}
         >
           <Heart size={16} fill={liked ? "currentColor" : "none"} aria-hidden="true" />
           {count} j&apos;aime

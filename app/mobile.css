@@ -1,0 +1,801 @@
+/* ---------- Téléphone : TY Space comme une application ----------
+   Everything here applies under 1024px only; the computer keeps globals.css as it is.
+   The sheet (panel rising from the bottom) is the exception: it also has a computer form. */
+
+/* ---------- Sheet ---------- */
+
+.sheet-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  align-items: end;
+}
+
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 22, 64, 0.42);
+  animation: sheet-fade 200ms ease-out;
+}
+
+.sheet {
+  position: relative;
+  max-height: calc(100dvh - 2.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  border-radius: 28px 28px 0 0;
+  background: var(--surface);
+  padding: 0 1rem calc(1.25rem + env(safe-area-inset-bottom));
+  color: var(--ink);
+  box-shadow: 0 -18px 48px -20px rgba(10, 22, 64, 0.45);
+  animation: sheet-rise 280ms cubic-bezier(0.2, 0.9, 0.25, 1);
+  transition: transform 160ms ease-out;
+}
+
+.sheet-handle {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  height: 1.75rem;
+  place-items: center;
+  margin: 0 -1rem;
+  background: var(--surface);
+  cursor: grab;
+  touch-action: none;
+}
+
+.sheet-handle span {
+  width: 2.5rem;
+  height: 0.3rem;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.sheet-title {
+  padding: 0 0.25rem 0.75rem;
+  font-size: 1.1rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.sheet-list {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.sheet-list > a,
+.sheet-list > button {
+  display: flex;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 0.85rem;
+  border-radius: 16px;
+  padding: 0 0.85rem;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+}
+
+.sheet-list > .is-danger {
+  color: var(--danger);
+}
+
+@keyframes sheet-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes sheet-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .sheet-layer {
+    align-items: center;
+    justify-items: center;
+  }
+
+  .sheet {
+    width: min(26rem, calc(100vw - 2rem));
+    border-radius: 24px;
+    padding-bottom: 1.25rem;
+    animation-name: sheet-pop;
+  }
+
+  .sheet-handle {
+    height: 1rem;
+    cursor: default;
+  }
+
+  .sheet-handle span {
+    display: none;
+  }
+}
+
+@keyframes sheet-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+/* Sheet contents: Créer and Plus. */
+
+.create-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.create-tile {
+  display: grid;
+  min-height: 7.5rem;
+  align-content: end;
+  justify-items: start;
+  gap: 0.15rem;
+  border-radius: 20px;
+  background: var(--soft);
+  padding: 0.9rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.create-tile .create-icon {
+  margin-bottom: auto;
+  background: var(--surface);
+}
+
+.create-tile:active,
+.more-tile:active,
+.sheet-list > a:active,
+.sheet-list > button:active {
+  transform: scale(0.97);
+}
+
+.more-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+}
+
+.more-tile {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  border-radius: 18px;
+  padding: 0.7rem 0.2rem;
+  color: var(--ink);
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.more-tile .create-icon {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 16px;
+}
+
+.more-group {
+  margin-top: 0.75rem;
+  border-radius: 18px;
+  background: var(--soft);
+  padding: 0 0.25rem;
+}
+
+.more-group .more-row {
+  min-height: 3.1rem;
+  margin: 0;
+  border-color: color-mix(in srgb, var(--line) 70%, var(--surface));
+}
+
+.more-group .more-row:first-child {
+  border-top: 0;
+}
+
+.more-sheet .more-heading {
+  border: 0;
+  margin-top: 0.75rem;
+  padding: 0.25rem 0.25rem 0.5rem;
+}
+
+.more-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.more-chips .chip {
+  padding: 0.6rem 0.85rem;
+  font-size: 0.88rem;
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet-backdrop {
+    animation: none;
+  }
+}
+
+/* ---------- Under 1024px ---------- */
+
+@media (max-width: 1023.98px) {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-padding-top: 4.5rem;
+  }
+
+  /* iPhones zoom into any field under 16px: keep every field at 16px. */
+  input,
+  select,
+  textarea,
+  .field {
+    font-size: 16px;
+  }
+
+  button:active,
+  .btn:active,
+  .icon-button:active {
+    transform: scale(0.96);
+  }
+
+  /* Top bar: slides away on the way down, back on the way up. */
+  .top-bar {
+    padding-top: env(safe-area-inset-top);
+    height: calc(3.5rem + env(safe-area-inset-top));
+    transition: transform 240ms ease, box-shadow 240ms ease;
+  }
+
+  html[data-chrome="hidden"] .top-bar {
+    transform: translateY(-100%);
+  }
+
+  .top-bar-start {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+  }
+
+  .top-bar .brand {
+    transition: opacity 180ms ease, transform 180ms ease;
+  }
+
+  .top-title {
+    position: absolute;
+    inset: 0 0.5rem 0 0;
+    overflow: hidden;
+    align-content: center;
+    display: grid;
+    font-size: 1.05rem;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateY(0.4rem);
+    pointer-events: none;
+    transition: opacity 180ms ease, transform 180ms ease;
+  }
+
+  .top-bar.has-title .brand {
+    opacity: 0;
+    transform: translateY(-0.4rem);
+    pointer-events: none;
+  }
+
+  .top-bar.has-title .top-title {
+    opacity: 1;
+    transform: none;
+  }
+
+  .section-tabs {
+    top: calc(3.5rem + env(safe-area-inset-top));
+    transition: top 240ms ease;
+  }
+
+  html[data-chrome="hidden"] .section-tabs {
+    top: env(safe-area-inset-top);
+  }
+
+  /* Bottom bar: a floating dock, icons only, the current place marked by a soft pill. */
+  .bottom-nav {
+    inset: auto 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
+    border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+    border-radius: 26px;
+    background: color-mix(in srgb, var(--surface) 82%, transparent);
+    padding-bottom: 0;
+    box-shadow: 0 14px 34px -14px rgba(10, 22, 64, 0.35);
+    backdrop-filter: blur(20px) saturate(1.4);
+  }
+
+  .bottom-nav ul {
+    height: 3.6rem;
+    padding: 0 0.35rem;
+  }
+
+  .bottom-link {
+    position: relative;
+    display: grid;
+    height: 2.75rem;
+    place-items: center;
+    margin: 0 0.2rem;
+    border-radius: 18px;
+    padding: 0;
+    transition: background 180ms ease, color 180ms ease;
+  }
+
+  .bottom-link > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .bottom-link[aria-current="page"] {
+    background: var(--soft);
+    color: var(--accent);
+  }
+
+  .bottom-nav .create-button {
+    width: 3.25rem;
+    height: 2.75rem;
+    border-radius: 18px;
+    box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--accent) 80%, transparent);
+  }
+
+  .bottom-nav.is-night {
+    border-color: rgba(255, 255, 255, 0.1);
+    background: rgba(10, 22, 64, 0.55);
+  }
+
+  .bottom-nav.is-night .bottom-link[aria-current="page"] {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+  }
+
+  /* Room under the content for the dock. */
+  #contenu.pb-24 {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+
+  /* ---------- Feed: edge to edge, no cards ---------- */
+
+  .feed-page {
+    gap: 0;
+    padding-inline: 0;
+  }
+
+  .feed-page > .community-ring ul {
+    padding-inline: 1rem;
+  }
+
+  .feed-page > .section-tabs {
+    padding-inline: 0.75rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .feed-page > .panel {
+    margin: 0.75rem 1rem;
+  }
+
+  .feed-stack {
+    gap: 0;
+  }
+
+  .feed-stack .post-card {
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .feed-stack .post-card .post-media {
+    margin: 0.65rem 0 0;
+    border-radius: 0;
+  }
+
+  .feed-stack .post-card .sensitive-gate {
+    border-radius: 18px;
+  }
+
+  .post-actions {
+    padding-inline: 0.35rem;
+  }
+
+  .post-actions a,
+  .post-actions button {
+    min-height: 2.75rem;
+  }
+
+  .post-actions a:hover,
+  .post-actions button:hover {
+    background: transparent;
+  }
+
+  /* ---------- Regarder: the video takes the whole screen, the dock floats over it ---------- */
+
+  .reel {
+    height: 100dvh;
+  }
+
+  .reel-info {
+    bottom: calc(5.4rem + env(safe-area-inset-bottom));
+  }
+
+  .reel-actions {
+    bottom: calc(5.4rem + env(safe-area-inset-bottom));
+  }
+
+  .reel-progress {
+    bottom: calc(4.6rem + env(safe-area-inset-bottom));
+    margin: 0 1.6rem;
+    border-radius: 999px;
+  }
+
+  .reel-top {
+    padding-top: calc(0.75rem + env(safe-area-inset-top));
+  }
+
+  /* ---------- Lists that read better as rows on a phone ---------- */
+
+  .panel {
+    border-radius: 20px;
+  }
+
+  .scroll-row {
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    scroll-padding-inline: 1rem;
+  }
+
+  .follow-card {
+    border-radius: 20px;
+  }
+}
+
+@media (max-width: 1023.98px) {
+  /* Communities: two tiles a row, the picture first. */
+  .community-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+  }
+
+  .community-card > img {
+    aspect-ratio: 4 / 3;
+  }
+
+  .community-card > span {
+    gap: 0.25rem;
+    padding: 0.7rem 0.8rem 0.8rem;
+  }
+
+  .community-card > span > span:first-child {
+    font-size: 1rem;
+  }
+
+  .community-desc {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 0.8rem;
+    line-height: 1.35;
+  }
+
+  /* Articles after the lead story: a row with a square picture, like a reading list. */
+  .story-card {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    align-items: start;
+    gap: 0.75rem;
+    padding: 0.6rem;
+  }
+
+  .story-card > a:first-child {
+    overflow: hidden;
+    border-radius: 14px;
+  }
+
+  .story-card > a:first-child > * {
+    aspect-ratio: 1;
+    height: auto;
+  }
+
+  .story-card > div {
+    padding: 0.15rem 0.25rem 0 0;
+  }
+
+  .story-card h3 {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    font-size: 1.05rem;
+  }
+}
+
+.sheet:focus {
+  outline: none;
+}
+
+@media (max-width: 1023.98px) {
+  /* Posts outside the home feed (profile, community, a single post): edge to edge too.
+     Their pages are padded 1rem, which the card steps back over. */
+  :not(.feed-stack) > .post-card {
+    margin-inline: -1rem;
+    border: 0;
+    border-block: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+  }
+
+  :not(.feed-stack) > .post-card + .post-card {
+    border-top: 0;
+  }
+
+  .post-card .post-media {
+    margin-inline: 0;
+    border-radius: 0;
+  }
+
+  /* A single post's comments: flat, under the post, not a second card. */
+  .engagement.panel {
+    margin-top: 0;
+    border: 0;
+    background: transparent;
+    padding: 1rem 0 0;
+  }
+}
+
+/* ---------- The developer's pages on a phone ----------
+   On a computer they keep their own look; on a phone they take the app's softer one:
+   thin lines, rounded corners, no capital-letter labels, no visible scrollbars. */
+@media (max-width: 1023.98px) {
+  .dev-pages section.py-20 {
+    padding-block: 3rem;
+  }
+
+  .dev-pages :is(.border-2, .border-\[3px\]) {
+    border-width: 1px;
+    border-radius: 20px;
+    overflow: hidden;
+  }
+
+  .dev-pages :is(.border-black, .border-ink) {
+    border-color: var(--line);
+  }
+
+  .dev-pages :is(.border-b-8, .border-b-\[3px\]) {
+    border-bottom-width: 1px;
+  }
+
+  .dev-pages :is(.uppercase, .kicker) {
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .dev-pages [class*="tracking-[0.1"] {
+    letter-spacing: 0;
+  }
+
+  .dev-pages .overflow-x-auto {
+    scrollbar-width: none;
+  }
+
+  .dev-pages .overflow-x-auto::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Filter rows: the app's round tabs. */
+  .dev-pages .overflow-x-auto > a.shrink-0,
+  .dev-pages .overflow-x-auto > button.shrink-0 {
+    border-color: transparent;
+    border-radius: 999px;
+    background: var(--soft);
+  }
+
+  .dev-pages .overflow-x-auto > :is(a, button).shrink-0:is([aria-current], [aria-pressed="true"], .bg-accent, .bg-ink, .bg-black) {
+    background: var(--ink);
+    color: var(--bg);
+  }
+}
+
+/* ---------- Talents market on a phone ---------- */
+@media (max-width: 1023.98px) {
+  .market-root {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+
+  /* The header scrolls away with the page: on a small screen the content needs the room. */
+  .market-top {
+    position: static;
+  }
+
+  .market-bar {
+    grid-template-columns: 1fr;
+    gap: 0.7rem;
+    padding: calc(0.9rem + env(safe-area-inset-top)) 0 0.5rem;
+  }
+
+  .market-search {
+    height: 3rem;
+    background: #f5f5f5;
+    border-color: transparent;
+  }
+
+  .market-search button {
+    height: 2.4rem;
+    padding: 0 0.9rem;
+    font-size: 0.82rem;
+  }
+
+  .market-tools {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    overflow-x: auto;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    scrollbar-width: none;
+  }
+
+  .market-tools::-webkit-scrollbar,
+  .market-subnav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .market-tools a {
+    flex: none;
+    border-radius: 999px;
+    background: #f5f5f5;
+    padding: 0.55rem 0.85rem;
+    font-size: 0.84rem;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+
+  .market-cats {
+    gap: 0.4rem;
+    padding-bottom: 0.6rem;
+  }
+
+  .market-cat {
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    padding: 0.5rem 0.8rem;
+    font-size: 0.88rem;
+    box-shadow: inset 0 0 0 1px #e4e5e7;
+  }
+
+  .market-cat[aria-expanded="true"],
+  .market-cat:hover,
+  .market-cat:focus-visible {
+    background: #111;
+    color: #fff;
+    box-shadow: none;
+  }
+
+  .market-subnav {
+    gap: 0.4rem;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    scrollbar-width: none;
+  }
+
+  .market-subnav a {
+    flex: none;
+    border-radius: 999px;
+    background: #f5f5f5;
+    padding: 0.5rem 0.85rem;
+    white-space: nowrap;
+  }
+
+  .market-subnav a[aria-current="page"] {
+    background: #111;
+    color: #fff;
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 1023.98px) {
+  /* The search button shrinks to its magnifier, leaving the field room to show the question. */
+  .market-search-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .market-search button {
+    width: 2.4rem;
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+/* ---------- Administration on a phone: the same floating bar as the site ---------- */
+.admin-dock {
+  position: fixed;
+  inset: auto 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
+  z-index: 40;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  box-shadow: 0 14px 34px -14px rgba(10, 22, 64, 0.35);
+  backdrop-filter: blur(20px) saturate(1.4);
+}
+
+.admin-dock ul {
+  display: grid;
+  max-width: 32rem;
+  grid-template-columns: repeat(5, 1fr);
+  margin: 0 auto;
+  padding: 0.3rem;
+}
+
+.admin-dock-link {
+  position: relative;
+  display: grid;
+  width: 100%;
+  justify-items: center;
+  gap: 0.1rem;
+  border-radius: 18px;
+  padding: 0.4rem 0 0.35rem;
+  color: var(--muted);
+  font-size: 0.66rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.admin-dock-link[aria-current="page"] {
+  background: var(--soft);
+  color: var(--accent);
+}
+
+.admin-dock-link .admin-dot {
+  top: 0.3rem;
+  right: calc(50% - 1rem);
+}
+
+@media (max-width: 1023.98px) {
+  .admin-main {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+
+  .admin-bar {
+    padding-top: env(safe-area-inset-top);
+    height: calc(3.5rem + env(safe-area-inset-top));
+  }
+}
+
+@media (min-width: 1024px) {
+  .admin-dock {
+    display: none;
+  }
+}
+
+/* Tablets: the dock stays phone-sized in the middle instead of stretching. */
+@media (max-width: 1023.98px) {
+  .bottom-nav,
+  .admin-dock {
+    max-width: 28rem;
+    margin-inline: auto;
+  }
+}

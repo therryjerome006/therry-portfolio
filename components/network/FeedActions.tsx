@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Bookmark, Heart, MessageCircle, MoreHorizontal, Send } from "lucide-react";
+import { Bookmark, Flag, Heart, Link2, MessageCircle, MoreHorizontal, Send } from "lucide-react";
+import { Sheet } from "@/components/layout/Sheet";
 import { toggleSave } from "@/lib/actions/network";
 import { toggleLike } from "@/lib/actions/social";
 import { ReportButton } from "@/components/network/ReportButton";
@@ -31,6 +32,7 @@ export function FeedActions({
   const [state, setState] = useState({ liked, likeCount, saved });
   const [prompt, setPrompt] = useState(false);
   const [note, setNote] = useState("");
+  const [options, setOptions] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [pending, start] = useTransition();
   const next = encodeURIComponent(path);
@@ -107,15 +109,49 @@ export function FeedActions({
         >
           <Bookmark size={22} fill={state.saved ? "currentColor" : "none"} />
         </button> : null}
-        <button type="button" className={canSave ? "" : "push-end"} aria-label="Plus d'options" aria-expanded={reporting} onClick={() => setReporting((value) => !value)}>
+        <button type="button" className={canSave ? "" : "push-end"} aria-label="Plus d'options" aria-haspopup="dialog" aria-expanded={options} onClick={() => setOptions(true)}>
           <MoreHorizontal size={22} />
         </button>
       </div>
-      {reporting ? (
-        <div className="px-4 pb-2">
-          <ReportButton targetType={reportType} targetId={postId} path={path} startOpen onClose={() => setReporting(false)} />
-        </div>
-      ) : null}
+      <Sheet
+        open={options}
+        onClose={() => {
+          setOptions(false);
+          setReporting(false);
+        }}
+        label="Options de la publication"
+      >
+        {reporting ? (
+          <ReportButton
+            targetType={reportType}
+            targetId={postId}
+            path={path}
+            startOpen
+            onClose={() => {
+              setReporting(false);
+              setOptions(false);
+            }}
+          />
+        ) : (
+          <div className="sheet-list">
+            <button
+              type="button"
+              onClick={async () => {
+                await navigator.clipboard.writeText(`${window.location.origin}/p/${postId}`).catch(() => undefined);
+                setOptions(false);
+                setNote("Lien copié.");
+              }}
+            >
+              <Link2 size={20} />
+              Copier le lien
+            </button>
+            <button type="button" className="is-danger" onClick={() => setReporting(true)}>
+              <Flag size={20} />
+              Signaler la publication
+            </button>
+          </div>
+        )}
+      </Sheet>
       {prompt ? (
         <p className="px-4 text-sm text-ink">
           Connectez-vous pour interagir avec ce contenu.{" "}
