@@ -50,12 +50,15 @@ export function hasExternalStore() {
 
 export type StoreKind = "image" | "video";
 
-// Videos are watched in full and often: Cloudflare R2 first (no fee per view at any volume).
-// Photos are small: Backblaze B2 first (cheapest storage, views free up to 3 times the
-// stored volume). Supabase last, to keep room for profile photos.
-export const storeOrder: Record<StoreKind, StoreId[]> = {
-  video: ["r2", "b2", "supabase"],
-  image: ["b2", "r2", "supabase"],
+// Who keeps what:
+// - Supabase: profile photos, and articles with their cover and inline pictures.
+// - Cloudflare R2 and Backblaze B2: photos and videos of posts, never Supabase once one of
+//   them is set up. Until then, posts use Supabase so the site keeps working.
+// Videos are watched in full and often: R2 first (no fee per view at any volume).
+// Photos are small: B2 first (cheapest storage, views free up to 3 times the stored volume).
+export const storeOrder: Record<StoreKind, ExternalStore[]> = {
+  video: ["r2", "b2"],
+  image: ["b2", "r2"],
 };
 
 // A storage is filled up to this share of its free quota, to stay clear of any bill.
@@ -69,7 +72,8 @@ export type StoreSpace = {
   maxFile: number;
 };
 
-export function pickStore(kind: StoreKind, size: number, spaces: StoreSpace[]): StoreId | null {
+// The storage for a post's photo or video, or null when both are full or unreachable.
+export function pickStore(kind: StoreKind, size: number, spaces: StoreSpace[]): ExternalStore | null {
   for (const id of storeOrder[kind]) {
     const space = spaces.find((item) => item.id === id);
     if (!space || space.used === null) continue;

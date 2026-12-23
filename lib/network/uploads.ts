@@ -5,6 +5,8 @@ import {
   chooseStore,
   deleteNetworkFile,
   extensionFor,
+  hasExternalConfig,
+  supabaseOnly,
   imageKind,
   isMp4,
   mp4DurationSeconds,
@@ -65,7 +67,7 @@ export async function signUpload(userId: string, kind: UploadKind, mime: string,
     return { error: `Le fichier doit faire moins de ${limitLabel(rule.maxBytes)}.` };
   }
   const path = `${userId}/${crypto.randomUUID()}.${extensionFor(mime)}`;
-  let store = await chooseStore(rule.bucket, size);
+  const store = await chooseStore(rule.bucket, size);
   if (store && store !== "supabase") {
     const config = storeConfig(store);
     // The register entry comes first: it holds the room and says where the file went.
@@ -73,10 +75,14 @@ export async function signUpload(userId: string, kind: UploadKind, mime: string,
       const signed = signStoreUpload(config, `${rule.bucket}/${path}`, mime, size);
       return { target: "s3", path, url: signed.url, headers: signed.headers, publicUrl: networkFileUrl(store, rule.bucket, path) };
     }
-    store = size <= SUPABASE_FILE_LIMIT ? "supabase" : null;
+    // Posts' files no longer go to Supabase once R2 or B2 is set up.
+    return { error: "L'envoi n'est pas disponible pour le moment. Réessayez dans quelques minutes." };
   }
   if (!store) {
-    return { error: size > SUPABASE_FILE_LIMIT ? `Le fichier doit faire moins de ${limitLabel(SUPABASE_FILE_LIMIT)} pour le moment.` : "L'espace de stockage est plein. Réessayez plus tard." };
+    if (size > SUPABASE_FILE_LIMIT && (supabaseOnly(rule.bucket) || !hasExternalConfig())) {
+      return { error: `Le fichier doit faire moins de ${limitLabel(SUPABASE_FILE_LIMIT)} pour le moment.` };
+    }
+    return { error: "L'espace de stockage est plein. Réessayez plus tard." };
   }
   const admin = storageAdmin();
   if (!admin) return { error: "L'envoi de fichiers n'est pas disponible." };
