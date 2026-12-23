@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CommunityRing } from "@/components/network/CommunityRing";
-import { PostCard } from "@/components/network/PostCard";
+import { FeedList } from "@/components/network/FeedList";
 import { SectionTabs } from "@/components/network/SectionTabs";
 import { feedTabs, isFeedTab } from "@/lib/network/constants";
 import { loadCommunities, loadFeed } from "@/lib/network/feed";
@@ -13,12 +13,11 @@ export const metadata: Metadata = {
   description: "Le fil de TY Space : twits, photos et vidéos courtes de la communauté.",
 };
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<{ onglet?: string; page?: string }> }) {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ onglet?: string }> }) {
   const params = await searchParams;
   const requested = params.onglet ?? "pour-toi";
   const tab = isFeedTab(requested) ? requested : "pour-toi";
-  const page = Math.max(0, Number(params.page ?? "0") || 0);
-  const [feed, communities] = await Promise.all([loadFeed(tab, page), page === 0 ? loadCommunities() : Promise.resolve([])]);
+  const [feed, communities] = await Promise.all([loadFeed(tab, 0), loadCommunities()]);
 
   return (
     <div className="mx-auto grid w-full max-w-[34rem] grid-cols-1 gap-3 px-3 pb-6 sm:px-4 lg:pt-4">
@@ -51,17 +50,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-4">
-        {feed.posts.map((post) => (
-          <PostCard key={post.id} post={post} />
-        ))}
-      </div>
-
-      {feed.hasMore ? (
-        <Link href={`/?onglet=${tab}&page=${page + 1}`} className="btn btn-line w-full">
-          Publications plus anciennes
-        </Link>
-      ) : null}
+      <FeedList key={tab} tab={tab} initial={feed.posts} initialHasMore={feed.hasMore} />
     </div>
   );
 }
