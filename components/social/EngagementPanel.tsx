@@ -55,10 +55,10 @@ function CommentItem({
   return (
     <li className="border-t border-line py-4">
       <div className="flex gap-3">
-        <span className="grid h-9 w-9 shrink-0 place-items-center bg-[#e4edf8] text-sm font-bold text-ink" aria-hidden="true">
+        <span className="avatar shrink-0 text-sm" style={{ width: 36, height: 36 }} aria-hidden="true">
           {comment.author.avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={comment.author.avatarUrl} alt="" className="h-9 w-9 object-cover" />
+            <img src={comment.author.avatarUrl} alt="" />
           ) : (
             initials(comment.author.displayName)
           )}
@@ -199,7 +199,7 @@ export function EngagementPanel({
   }
 
   return (
-    <section id="interactions" className="mt-8 border border-line bg-white p-4 sm:p-5">
+    <section id="interactions" className="mt-8 panel p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"

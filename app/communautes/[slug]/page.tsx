@@ -33,12 +33,16 @@ export default async function CommunityPage({ params }: Props) {
   const canJoin = canJoinSchool(profile.data?.age_band || "");
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 py-6">
-      <img src={`/communities/${community.slug}.jpg`} alt="" className="aspect-[16/9] w-full border border-line object-cover" />
-      <p className="mt-4 text-xs font-bold uppercase tracking-wide text-muted">Communauté</p>
-      <h1 className="mt-1 text-3xl font-bold">{community.name}</h1>
-      <p className="mt-2 text-sm leading-6 text-muted">{community.description}</p>
-      <p className="mt-2 text-sm font-semibold">{counts.members} membres</p>
+    <div className="mx-auto w-full max-w-xl px-4 py-4 lg:py-8">
+      <div className="relative overflow-hidden rounded-[var(--radius-card)] bg-night">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/communities/${community.slug}.jpg`} alt="" className="aspect-[16/9] w-full object-cover opacity-80" />
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0a1640] to-transparent p-5 pt-16 text-white">
+          <h1 className="text-3xl font-bold">{community.name}</h1>
+          <p className="mt-1 text-sm text-white/80">{counts.members} membres</p>
+        </div>
+      </div>
+      <p className="mt-4 leading-7 text-muted">{community.description}</p>
       <div className="mt-4">
         <JoinButton communityId={community.id} joined={counts.joined} />
       </div>
@@ -56,7 +60,8 @@ export default async function CommunityPage({ params }: Props) {
           <MemberGroups communityId={community.id} slug={community.slug} signedIn={Boolean(userId)} groups={memberGroups} />
         </div>
       </section>
-      <div className="mt-6 grid gap-3">
+      <h2 className="mt-8 text-lg font-bold">Publications</h2>
+      <div className="mt-3 grid grid-cols-1 gap-4">
         {posts.length === 0 ? <p className="text-sm text-muted">Aucune publication dans cette communauté.</p> : null}
         {posts.map((post) => (
           <PostCard key={post.id} post={post} />

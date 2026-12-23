@@ -1,9 +1,9 @@
 "use server";
 
-import { isUploadKind, signUpload } from "@/lib/network/uploads";
+import { isUploadKind, signUpload, type SignedUpload } from "@/lib/network/uploads";
 import { createClient } from "@/lib/supabase/server";
 
-export type PreparedUpload = { bucket: string; path: string; token: string } | { error: string; auth?: boolean };
+export type PreparedUpload = SignedUpload | { error: string; auth?: boolean };
 
 export async function prepareUpload(kind: string, mime: string, size: number): Promise<PreparedUpload> {
   if (!isUploadKind(kind)) return { error: "Type de fichier inconnu." };

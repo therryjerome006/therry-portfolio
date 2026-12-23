@@ -7,6 +7,7 @@ export function plainText(markdown: string) {
     .replace(/^[ \t]*```.*$/gm, "")
     .replace(/^[ \t]*(?:(?:#{1,6}|>|[-*+]|\d+\.)[ \t]+)+/gm, "")
     .replace(/^[ \t]*-{3,}[ \t]*$/gm, "")
+    .replace(/!\[((?:\\.|[^\]\\])*)\]\([^)\s]*\)/g, (_match, alt: string) => alt.replace(/\\(.)/g, "$1"))
     .replace(
       /\\([!-/:-@[-`{-~])|<br\s*\/?>|<\/?[a-z][^>]*>|!?\[(?=[^\]]*\]\()|\]\([^)\s]*\)|\*+|\+\+|~~|`/gi,
       (match, escaped: string | undefined) => escaped ?? (/^<br/i.test(match) ? "\n" : ""),

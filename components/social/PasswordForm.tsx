@@ -44,7 +44,7 @@ export function PasswordForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-5 border-[3px] border-[#12263f] bg-white p-6">
+    <form onSubmit={onSubmit} className="panel grid gap-5 p-6">
       <PasswordField label="Nouveau mot de passe" isNew />
       <p className="text-xs leading-5 text-muted">Vos autres appareils seront déconnectés.</p>
       {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}

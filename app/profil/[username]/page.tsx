@@ -5,6 +5,7 @@ import { BlockButton, FollowButton } from "@/components/network/JoinButton";
 import { ArticleCard } from "@/components/journal/ArticleCard";
 import { PersonCard } from "@/components/network/PersonCard";
 import { ProfileHeader } from "@/components/network/ProfileHeader";
+import { MediaGrid } from "@/components/network/MediaGrid";
 import { PostCard } from "@/components/network/PostCard";
 import { SectionTabs } from "@/components/network/SectionTabs";
 import { ProfileActivity } from "@/components/network/ProfileActivity";
@@ -59,7 +60,7 @@ export default async function PublicProfilePage({ params, searchParams }: Props)
   const administered = activity.groups.filter((group) => group.role === "admin").length;
 
   return (
-    <div className="mx-auto grid w-full max-w-xl gap-4 px-4 py-6">
+    <div className="mx-auto grid w-full max-w-[38rem] grid-cols-1 gap-4 px-4 py-4 lg:py-8">
       <ProfileHeader
         name={profile.displayName}
         handle={profile.username}
@@ -100,7 +101,7 @@ export default async function PublicProfilePage({ params, searchParams }: Props)
         ]}
         hrefFor={(id) => (id === "publications" ? path : `${path}?onglet=${id}`)}
       />
-      <div className="mt-4 grid gap-3">
+      <div className="grid grid-cols-1 gap-4">
         {tab === "activite" ? <ProfileActivity activity={activity} mine={mine} path={path} /> : null}
         {tab === "relations" && (mine || profile.showRelations) ? (
           <div className="grid gap-4">
@@ -132,9 +133,10 @@ export default async function PublicProfilePage({ params, searchParams }: Props)
               />
             ))
           : null}
-        {tab !== "articles" && tab !== "activite" && tab !== "relations" ? shown.map((post) => <PostCard key={post.id} post={post} />) : null}
+        {tab === "photos" || tab === "videos" ? <MediaGrid posts={shown} /> : null}
+        {tab === "publications" ? shown.map((post) => <PostCard key={post.id} post={post} />) : null}
         {tab === "articles" && (articles.data ?? []).length === 0 ? <p className="text-sm text-muted">Aucun article.</p> : null}
-        {tab !== "articles" && tab !== "activite" && tab !== "relations" && shown.length === 0 ? <p className="text-sm text-muted">Aucune publication.</p> : null}
+        {(tab === "publications" || tab === "photos" || tab === "videos") && shown.length === 0 ? <p className="text-sm text-muted">{tab === "photos" ? "Aucune photo." : tab === "videos" ? "Aucune vidéo." : "Aucune publication."}</p> : null}
       </div>
     </div>
   );

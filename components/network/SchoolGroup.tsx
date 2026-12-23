@@ -39,7 +39,7 @@ export function SchoolGroup({
   }
 
   return (
-    <section className="border border-line bg-white p-4">
+    <section className="panel p-4">
       <h3 className="text-sm font-bold">{group.name}</h3>
       <p className="mt-2 text-sm leading-6 text-muted">
         Un établissement n&apos;apparaît ici qu&apos;après validation. La personne qui le demande en devient le gérant principal.

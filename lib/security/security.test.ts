@@ -44,3 +44,9 @@ test("la politique n'autorise que les scripts du site", () => {
   assert.match(policy, /connect-src 'self' https:\/\/x\.supabase\.co wss:\/\/x\.supabase\.co /);
   assert.doesNotMatch(policy, /unsafe-eval/);
 });
+
+test("les envois directs ne visent que les stockages configurés", () => {
+  const policy = contentSecurityPolicy({ nonce: "n", uploadHosts: ["abc.r2.cloudflarestorage.com", "s3.eu-central-003.backblazeb2.com"] });
+  assert.match(policy, /connect-src 'self' https:\/\/abc\.r2\.cloudflarestorage\.com https:\/\/s3\.eu-central-003\.backblazeb2\.com /);
+  assert.doesNotMatch(contentSecurityPolicy({ nonce: "n", uploadHosts: ["evil.com x", "*"] }), /evil|\*/);
+});

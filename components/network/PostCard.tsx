@@ -1,79 +1,85 @@
 import Link from "next/link";
 import { FeedActions } from "@/components/network/FeedActions";
+import { FeedImage } from "@/components/network/FeedImage";
+import { FeedVideo } from "@/components/network/FeedVideo";
 import { SensitiveGate } from "@/components/network/SensitiveGate";
+import { Avatar } from "@/components/network/Avatar";
 import type { FeedPost } from "@/lib/network/feed";
-import { formatRelative } from "@/lib/format";
+import { formatAge } from "@/lib/format";
 
+// A post in the feed. Photos and videos take the width with rounded corners; a twit
+// without media is set larger, since the words are the whole post.
 export function PostCard({ post, detailed = false }: { post: FeedPost; detailed?: boolean }) {
   const path = `/p/${post.id}`;
   const authorHref = post.author.editorial ? `/redaction/${post.author.username}` : `/profil/${post.author.username}`;
+  const hasMedia = post.media !== null;
 
   const text =
     post.body || post.discussion ? (
-      <div className="post-body pt-0">
-        {post.body ? <p className="whitespace-pre-wrap text-[15px] leading-6 text-ink">{post.body}</p> : null}
-        {post.discussion ? <p className="mt-3 text-sm font-semibold text-ink">{post.discussion}</p> : null}
+      <div className="px-4 pt-1">
+        {post.body ? <p className={`whitespace-pre-wrap text-ink ${hasMedia ? "text-[15px] leading-6" : "text-[1.15rem] leading-7 tracking-[-0.01em]"}`}>{post.body}</p> : null}
+        {post.discussion ? <p className="mt-2 text-sm font-semibold text-accent">{post.discussion}</p> : null}
       </div>
     ) : null;
 
   const media =
     post.media?.mediaType === "image" ? (
-      <Link href={path} className="post-media">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={post.media.url} alt="" loading="lazy" />
+      <Link href={path} className="post-media" aria-label="Ouvrir la publication">
+        <FeedImage src={post.media.url} />
       </Link>
     ) : post.media?.mediaType === "video" ? (
-      <video className="post-media bg-black" controls preload="metadata" playsInline src={post.media.url} />
+      <div className="post-media">
+        <FeedVideo src={post.media.url} postId={post.id} duration={post.media.duration} />
+      </div>
     ) : null;
 
   return (
     <article className="post-card">
-      <div className="post-body pb-3">
-        <header className="flex items-center gap-3">
-          <Link href={authorHref} className="grid h-11 w-11 shrink-0 place-items-center bg-gradient-to-br from-[#1d6fe8] to-[#49c4ff] text-sm font-bold text-white">
-            {post.author.avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={post.author.avatarUrl} alt="" className="h-11 w-11 object-cover" />
-            ) : (
-              post.author.displayName.slice(0, 1).toUpperCase()
-            )}
-          </Link>
-          <div className="min-w-0">
-            <Link href={authorHref} className="inline-flex max-w-full items-center gap-2 truncate text-sm font-bold text-ink">
-              <span className="truncate">{post.author.displayName}</span>
-              {post.author.editorial ? <span className="shrink-0 border border-accent px-1.5 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide text-accent">Éditorial</span> : null}
+      <header className="flex items-center gap-3 px-4 pt-3.5">
+        <Link href={authorHref} className="shrink-0" aria-label={post.author.displayName}>
+          <Avatar name={post.author.displayName} url={post.author.avatarUrl} size={40} />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <p className="flex items-baseline gap-2 text-[15px] leading-5">
+            <Link href={authorHref} className="truncate font-bold text-ink">
+              {post.author.displayName}
             </Link>
-            <p className="text-xs text-muted">
-              @{post.author.username} · <time dateTime={post.createdAt}>{formatRelative(post.createdAt)}</time>
-              {post.communityName && post.communitySlug ? (
-                <>
-                  {" "}
-                  · <Link href={`/communautes/${post.communitySlug}`} className="font-semibold">{post.communityName}</Link>
-                </>
-              ) : null}
-              {post.schoolName ? <> · {post.schoolName}</> : null}
-            </p>
-          </div>
-        </header>
-        {post.pending ? (
-          <p className="mt-3 border border-line bg-[#fff8e6] px-3 py-2 text-xs leading-5 text-ink">
-            En attente de relecture par l&apos;équipe. Vous seul voyez cette publication pour l&apos;instant.
+            {post.author.editorial ? <span className="chip shrink-0 px-2 py-0.5 text-[0.7rem] text-accent">Éditorial</span> : null}
+            <time dateTime={post.createdAt} className="shrink-0 text-sm text-muted">
+              {formatAge(post.createdAt)}
+            </time>
           </p>
-        ) : null}
-      </div>
-      {post.sensitive ? (
-        <div className="px-4 pb-3">
-          <SensitiveGate>
-            {text}
-            {media}
-          </SensitiveGate>
+          <p className="truncate text-sm leading-5 text-muted">
+            {post.communityName && post.communitySlug ? (
+              <Link href={`/communautes/${post.communitySlug}`} className="font-semibold text-ink">
+                {post.communityName}
+              </Link>
+            ) : (
+              `@${post.author.username}`
+            )}
+            {post.schoolName ? `, ${post.schoolName}` : null}
+          </p>
         </div>
-      ) : (
-        <>
-          {text}
-          {media}
-        </>
-      )}
+      </header>
+      {post.pending ? (
+        <p className="mx-4 mt-3 rounded-2xl bg-[#fff4d6] px-3 py-2 text-sm leading-5 text-[#5c4100]">
+          En attente de relecture par l&apos;équipe. Vous seul voyez cette publication pour l&apos;instant.
+        </p>
+      ) : null}
+      <div className="pt-2">
+        {post.sensitive ? (
+          <div className="px-3">
+            <SensitiveGate>
+              {media}
+              {text}
+            </SensitiveGate>
+          </div>
+        ) : hasMedia ? (
+          media
+        ) : (
+          text
+        )}
+      </div>
       <FeedActions
         postId={post.id}
         kind={post.kind}
@@ -85,6 +91,9 @@ export function PostCard({ post, detailed = false }: { post: FeedPost; detailed?
         showLike={!detailed}
         canSave={post.canSave !== false}
       />
+      {/* Photos and videos: the caption comes under the actions. */}
+      {!post.sensitive && hasMedia && text ? <div className="pb-1">{text}</div> : null}
+      <div className="h-3" />
     </article>
   );
 }

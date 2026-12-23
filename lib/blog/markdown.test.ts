@@ -97,3 +97,12 @@ test("extraits et filtre lisent le texte, pas la mise en forme", () => {
   assert.equal(contentLevel(plainText(write(p(text("por"), text("no", "bold"))))), "explicit");
   assert.equal(excerptOf("## Titre\n\n- un [lien](https://a.b)\n- **deux**"), "Titre un lien deux");
 });
+
+test("une image de l'article revient identique et s'affiche", () => {
+  const image: EditorNode = { type: "image", attrs: { src: "https://x.supabase.co/storage/v1/object/public/article-images/u/a b.jpg", alt: "Une [photo]" } };
+  const markdown = write(p(text("avant")), image, p(text("après")));
+  assert.match(markdown, /\n\n!\[Une \\\[photo\\\]\]\(https:\/\/x\.supabase\.co\/\S+a%20b\.jpg\)\n\n/);
+  assert.deepEqual(markdownToDoc(markdown), doc(p(text("avant")), { type: "image", attrs: { ...image.attrs, src: String(image.attrs?.src).replace(" ", "%20") } }, p(text("après"))));
+  assert.match(render(markdown), /<img src="https:\/\/x\.supabase\.co\/[^"]+" alt="Une \[photo\]"/);
+  assert.equal(plainText(markdown), "avant\n\nUne [photo]\n\naprès");
+});

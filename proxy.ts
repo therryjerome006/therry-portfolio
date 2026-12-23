@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { isAdminAccount } from "@/lib/auth/owner";
 import { contentSecurityPolicy } from "@/lib/security/csp";
+import { uploadHosts } from "@/lib/network/store-host";
 import { safeAdminNext, SESSION_COOKIE, signPath, verifySessionToken } from "@/lib/auth/token";
 
 async function withTrustedPath(request: NextRequest) {
@@ -14,6 +15,7 @@ async function withTrustedPath(request: NextRequest) {
   const policy = contentSecurityPolicy({
     nonce,
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    uploadHosts: uploadHosts(),
     dev: process.env.NODE_ENV === "development",
   });
   // Next reads the nonce from the request header and puts it on its own scripts.

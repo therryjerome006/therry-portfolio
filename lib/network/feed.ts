@@ -1,4 +1,4 @@
-import { loadEditorialFeed, loadEditorialPost } from "@/lib/editorial/public";
+import { loadEditorialFeed, loadEditorialPost, loadEditorialVideos } from "@/lib/editorial/public";
 import { PAGE_SIZE, type FeedTab } from "@/lib/network/constants";
 import { createClient } from "@/lib/supabase/server";
 
@@ -151,6 +151,36 @@ export async function loadFeed(tab: FeedTab, page: number) {
   const start = Math.max(0, page) * PAGE_SIZE;
   const slice = posts.slice(start, start + PAGE_SIZE + 1);
   return { ready: true as const, posts: slice.slice(0, PAGE_SIZE), hasMore: slice.length > PAGE_SIZE };
+}
+
+export const reelPageSize = 6;
+
+// Videos for the full-screen mode, newest first, published before `before` (an ISO date).
+// next: the date to ask for the following ones, or null at the end.
+export async function loadVideoReel(before?: string): Promise<{ posts: FeedPost[]; next: string | null }> {
+  const supabase = await createClient();
+  if (!supabase) return { posts: [], next: null };
+  const cursor = before && !Number.isNaN(Date.parse(before)) ? new Date(before).toISOString() : new Date().toISOString();
+  const { data: auth } = await supabase.auth.getUser();
+  const [{ data }, editorial] = await Promise.all([
+    supabase
+      .from("posts")
+      .select(postSelect)
+      .eq("status", "published")
+      .eq("kind", "video")
+      .lt("created_at", cursor)
+      .order("created_at", { ascending: false })
+      .limit(reelPageSize),
+    loadEditorialVideos(reelPageSize, cursor),
+  ]);
+  const rows = (data ?? []) as PostRow[];
+  const stats = await counts(rows.map((row) => row.id), auth.user?.id ?? null);
+  const member = rows.map((row) => mapPost(row, stats.likes, stats.comments, stats.liked, stats.saved)).filter((post) => post.media?.mediaType === "video");
+  const merged = [...member, ...editorial].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
+  const posts = merged.slice(0, reelPageSize);
+  // More may exist as long as either source filled its page.
+  const more = rows.length === reelPageSize || editorial.length === reelPageSize || merged.length > reelPageSize;
+  return { posts, next: more && posts.length ? posts[posts.length - 1].createdAt : null };
 }
 
 export async function loadPostsByIds(ids: string[]) {
