@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ImageIcon, Newspaper, PenLine, Plus, Video, X } from "lucide-react";
 
@@ -15,6 +15,16 @@ const items = [
 export function CreateMenu({ variant = "bar" }: { variant?: "bar" | "rail" }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+
+  // A short window leaves no room under the rail's button: lift the menu until it fits on screen.
+  useLayoutEffect(() => {
+    const box = menu.current;
+    if (!open || !box || variant !== "rail") return;
+    box.style.marginTop = "";
+    const overflow = box.getBoundingClientRect().bottom - (window.innerHeight - 12);
+    if (overflow > 0) box.style.marginTop = `-${overflow}px`;
+  }, [open, variant]);
 
   useEffect(() => {
     if (!open) return;
@@ -46,7 +56,7 @@ export function CreateMenu({ variant = "bar" }: { variant?: "bar" | "rail" }) {
         {variant === "rail" ? <span className="rail-label">Créer</span> : null}
       </button>
       {open ? (
-        <div className={`create-menu ${variant === "rail" ? "is-rail" : "is-bar"}`} role="menu" aria-label="Créer">
+        <div ref={menu} className={`create-menu ${variant === "rail" ? "is-rail" : "is-bar"}`} role="menu" aria-label="Créer">
           {items.map((item) => (
             <Link key={item.href} href={item.href} role="menuitem" className="create-item" onClick={() => setOpen(false)}>
               <span className="create-icon">

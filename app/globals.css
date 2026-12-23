@@ -1849,6 +1849,29 @@ html[data-theme="dark"] .cover-wash {
   }
 }
 
+@media (min-width: 1024px) and (max-height: 640px) {
+  .side-rail .rail-link {
+    min-height: 2.2rem;
+  }
+
+  .side-rail > div:first-child {
+    padding-top: 0.75rem;
+    padding-bottom: 0.4rem;
+  }
+
+  .side-rail > div:nth-child(3) {
+    margin-top: 0.6rem;
+  }
+
+  .side-rail .create-button.is-rail {
+    height: 2.5rem;
+  }
+
+  .side-rail > div:last-child {
+    padding-bottom: 0.5rem;
+  }
+}
+
 .more-link {
   display: flex;
   align-items: center;
