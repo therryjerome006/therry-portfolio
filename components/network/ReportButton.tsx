@@ -5,8 +5,9 @@ import Link from "next/link";
 import { reportReasons } from "@/lib/network/constants";
 import { reportContent } from "@/lib/actions/network";
 
-export function ReportButton({ targetType, targetId, path }: { targetType: string; targetId: string; path: string }) {
-  const [open, setOpen] = useState(false);
+// startOpen: shown straight away, from a "more options" button; onClose hides it again.
+export function ReportButton({ targetType, targetId, path, startOpen = false, onClose }: { targetType: string; targetId: string; path: string; startOpen?: boolean; onClose?: () => void }) {
+  const [open, setOpen] = useState(startOpen);
   const [message, setMessage] = useState("");
   const [pending, start] = useTransition();
   const next = encodeURIComponent(path);
@@ -21,7 +22,7 @@ export function ReportButton({ targetType, targetId, path }: { targetType: strin
 
   return (
     <form
-      className="grid gap-2 border border-line bg-[#f7fbff] p-3"
+      className="grid gap-2 rounded-2xl bg-soft p-3"
       onSubmit={(event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
@@ -34,7 +35,7 @@ export function ReportButton({ targetType, targetId, path }: { targetType: strin
       }}
     >
       <label className="grid gap-1 text-xs font-semibold">
-        Motif
+        Signaler cette publication
         <select name="reason" className="field" defaultValue="spam">
           {reportReasons.map((reason) => (
             <option key={reason.value} value={reason.value}>
@@ -58,7 +59,7 @@ export function ReportButton({ targetType, targetId, path }: { targetType: strin
         <button type="submit" className="btn btn-primary h-10 min-h-0 px-3" disabled={pending}>
           Envoyer
         </button>
-        <button type="button" className="btn btn-line h-10 min-h-0 px-3" onClick={() => setOpen(false)}>
+        <button type="button" className="btn btn-line h-10 min-h-0 px-3" onClick={() => (onClose ? onClose() : setOpen(false))}>
           Annuler
         </button>
       </div>

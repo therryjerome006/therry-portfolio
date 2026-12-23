@@ -95,6 +95,29 @@ export async function loadEditorialFeed(limit: number, since?: string, profileId
   });
 }
 
+// Editorial videos published before a date, newest first (the full-screen mode).
+export async function loadEditorialVideos(limit: number, before?: string) {
+  const supabase = await createClient();
+  if (!supabase) return [];
+  const query = supabase
+    .from("editorial_items")
+    .select("id, kind, title, body, discussion, category, cover_url, media_url, media_type, duration, published_at, editorial_profiles!editorial_items_profile_id_fkey!inner(id, name, slug, avatar_url, description, category)")
+    .eq("status", "published")
+    .eq("kind", "video")
+    .lt("published_at", before ?? new Date().toISOString())
+    .order("published_at", { ascending: false })
+    .limit(limit);
+  const { data, error } = await query;
+  if (error || !data) return [];
+  const rows = data as PublicRow[];
+  const { data: auth } = await supabase.auth.getUser();
+  const stats = await reactionMaps(rows.map((row) => row.id), auth.user?.id ?? null);
+  return rows.flatMap((row) => {
+    const post = toFeed(row, stats.likes, stats.comments, stats.liked, stats.saved);
+    return post?.media?.mediaType === "video" ? [post] : [];
+  });
+}
+
 export async function loadEditorialPost(id: string) {
   const supabase = await createClient();
   if (!supabase) return null;
