@@ -307,7 +307,9 @@ function Slide({
           <Link href={authorHref} className="flex items-center gap-2.5 font-bold">
             <Avatar name={post.author.displayName} url={post.author.avatarUrl} size={36} />
             <span className="truncate">{post.author.displayName}</span>
-            <span className="text-sm font-normal text-white/70">{formatAge(post.createdAt)}</span>
+            <time dateTime={post.createdAt} className="text-sm font-normal text-white/70" suppressHydrationWarning>
+              {formatAge(post.createdAt)}
+            </time>
           </Link>
           {post.body ? (
             <button type="button" className={`reel-caption${expanded ? " is-open" : ""}`} onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}>
