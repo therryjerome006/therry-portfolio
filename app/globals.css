@@ -307,14 +307,55 @@ h3 {
   border-radius: var(--radius-media);
 }
 
-.post-card .post-media img,
-.post-card .post-media video {
+/* Feed photos and videos: the frame takes the media's shape (between 4:5 and 16:9, set
+   by FeedImage and FeedVideo). Media beyond those limits shows whole on a blurred copy. */
+.feed-image,
+.feed-video {
+  position: relative;
   display: block;
   width: 100%;
-  max-height: 36rem;
+  max-height: min(40rem, 82vh);
   aspect-ratio: 4 / 5;
+  overflow: hidden;
+}
+
+.feed-image {
   background: var(--soft);
+}
+
+.feed-image.is-contain {
+  background: var(--night);
+}
+
+.feed-image > img:not(.media-backdrop),
+.feed-video > video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
+}
+
+.feed-image.is-contain > img:not(.media-backdrop),
+.feed-video.is-contain > video {
+  object-fit: contain;
+}
+
+.media-backdrop {
+  position: absolute;
+  inset: -15%;
+  width: 130%;
+  height: 130%;
+  max-width: none;
+  object-fit: cover;
+  filter: blur(26px) brightness(0.72) saturate(1.15);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.is-contain > .media-backdrop {
+  opacity: 1;
 }
 
 .sensitive-gate {
@@ -1982,16 +2023,10 @@ html[data-theme="dark"] .cover-wash {
 }
 
 .feed-video {
-  position: relative;
   background: var(--night);
 }
 
-.feed-video video {
-  display: block;
-  width: 100%;
-  max-height: 36rem;
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
+.feed-video > video {
   cursor: pointer;
 }
 
@@ -2069,6 +2104,7 @@ html[data-theme="dark"] .cover-wash {
 }
 
 .reel-frame video {
+  position: relative;
   width: 100%;
   height: 100%;
   cursor: pointer;

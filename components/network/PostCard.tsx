@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FeedActions } from "@/components/network/FeedActions";
+import { FeedImage } from "@/components/network/FeedImage";
 import { FeedVideo } from "@/components/network/FeedVideo";
 import { SensitiveGate } from "@/components/network/SensitiveGate";
 import { Avatar } from "@/components/network/Avatar";
@@ -24,8 +25,7 @@ export function PostCard({ post, detailed = false }: { post: FeedPost; detailed?
   const media =
     post.media?.mediaType === "image" ? (
       <Link href={path} className="post-media" aria-label="Ouvrir la publication">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={post.media.url} alt="" loading="lazy" />
+        <FeedImage src={post.media.url} />
       </Link>
     ) : post.media?.mediaType === "video" ? (
       <div className="post-media">

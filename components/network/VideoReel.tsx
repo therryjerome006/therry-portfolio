@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { ChevronDown, ChevronUp, Heart, MessageCircle, Pause, Send, Volume2, VolumeX } from "lucide-react";
 import { Avatar } from "@/components/network/Avatar";
+import { fitIn } from "@/lib/client/media-frame";
 import { moreVideos } from "@/lib/actions/reel";
 import { toggleLike } from "@/lib/actions/social";
 import type { FeedPost } from "@/lib/network/feed";
@@ -151,7 +152,10 @@ function Slide({
   const tapTimer = useRef<number | null>(null);
   const [paused, setPaused] = useState(false);
   const [progress, setProgress] = useState(0);
-  // Upright videos fill the screen; wide ones are shown whole. Until the size is known: whole.
+  const box = useRef<HTMLDivElement>(null);
+  const backdrop = useRef<HTMLCanvasElement>(null);
+  // A video close to the screen's shape fills it; others show whole on a blurred copy.
+  // Until the size is known: whole.
   const [cover, setCover] = useState(false);
   const [revealed, setRevealed] = useState(!post.sensitive);
   const [expanded, setExpanded] = useState(false);
@@ -167,6 +171,29 @@ function Slide({
     if (element.paused) element.play().catch(() => undefined);
     else element.pause();
   }, []);
+
+  const fit = useCallback(() => {
+    const element = video.current;
+    const frame = box.current;
+    if (!element?.videoWidth || !frame?.clientHeight) return;
+    setCover(fitIn(element.videoWidth / element.videoHeight, frame.clientWidth / frame.clientHeight, 0.8) === "cover");
+  }, []);
+
+  function paint(element: HTMLVideoElement) {
+    const canvas = backdrop.current;
+    if (!canvas || element.readyState < 2) return;
+    try {
+      canvas.getContext("2d")?.drawImage(element, 0, 0, canvas.width, canvas.height);
+    } catch {
+      // A frame that cannot be drawn leaves the plain dark background.
+    }
+  }
+
+  // Turning the phone or resizing the window changes the screen's shape.
+  useEffect(() => {
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [fit]);
 
   useEffect(() => {
     register({ toggle });
@@ -225,7 +252,8 @@ function Slide({
 
   return (
     <section className="reel-slide" data-index={index} aria-label={`Vidéo de ${post.author.displayName}`}>
-      <div className="reel-frame">
+      <div ref={box} className={`reel-frame${cover ? "" : " is-contain"}`}>
+        <canvas ref={backdrop} width={24} height={24} className="media-backdrop" aria-hidden="true" />
         <video
           ref={video}
           src={near ? post.media?.url : undefined}
@@ -234,8 +262,10 @@ function Slide({
           loop
           playsInline
           preload={near ? "auto" : "none"}
-          onLoadedMetadata={(event) => setCover(event.currentTarget.videoHeight >= event.currentTarget.videoWidth)}
-          onCanPlay={(event) => setCover(event.currentTarget.videoHeight >= event.currentTarget.videoWidth)}
+          onLoadedMetadata={fit}
+          onCanPlay={fit}
+          onLoadedData={(event) => paint(event.currentTarget)}
+          onPlaying={(event) => paint(event.currentTarget)}
           onPlay={() => setPaused(false)}
           onPause={() => setPaused(true)}
           onTimeUpdate={(event) => {
