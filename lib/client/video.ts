@@ -1,12 +1,13 @@
 "use client";
 
 import { MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, SUPABASE_FILE_LIMIT } from "../network/constants.ts";
+import { hasExternalStore } from "../network/store-routing.ts";
 
 export class VideoError extends Error {}
 
-// Largest file the storage takes: 60 MB in the S3 store, 50 MB while files still go to Supabase.
+// Largest video: 60 MB when R2 or B2 is set up, 50 MB while everything goes to Supabase.
 export function videoByteLimit() {
-  return process.env.NEXT_PUBLIC_MEDIA_URL ? MAX_VIDEO_BYTES : Math.min(MAX_VIDEO_BYTES, SUPABASE_FILE_LIMIT);
+  return hasExternalStore() ? MAX_VIDEO_BYTES : Math.min(MAX_VIDEO_BYTES, SUPABASE_FILE_LIMIT);
 }
 
 // What the compressed file aims for: under both limits, with room for the MP4 header.

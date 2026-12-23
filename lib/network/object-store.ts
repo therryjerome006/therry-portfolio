@@ -1,30 +1,53 @@
 import { presignUrl } from "./sigv4.ts";
 import { storeHost } from "./store-host.ts";
+import { mediaBases, type ExternalStore } from "./store-routing.ts";
 
-// Members' photos, videos and article pictures live in an S3-compatible bucket: Backblaze
-// B2, Cloudflare R2, Tigris… (see docs/stockage-medias.md). Profile photos stay in
-// Supabase Storage. Without these variables everything goes to Supabase as before.
+// Members' photos, videos and article pictures can live in two S3-compatible storages at
+// once, Cloudflare R2 and Backblaze B2, besides Supabase (see docs/stockage-medias.md).
+// store-routing.ts picks one per file. A storage without its variables is not used.
 //
-// One bucket; the first folder repeats the former Supabase bucket name:
+// Each bucket has folders named after the Supabase buckets:
 //   post-images/<user>/<uuid>.jpg   post-videos/<user>/<uuid>.mp4   article-images/<user>/<uuid>.jpg
 
-export type StoreConfig = { host: string; region: string; accessKeyId: string; secretAccessKey: string; bucket: string; publicUrl: string };
+export type StoreConfig = { id: ExternalStore; host: string; region: string; accessKeyId: string; secretAccessKey: string; bucket: string; publicUrl: string; quota: number };
 
-export function storeConfig(): StoreConfig | null {
-  const host = storeHost();
-  const region = process.env.STORAGE_S3_REGION?.trim() || "auto";
-  const accessKeyId = process.env.STORAGE_S3_ACCESS_KEY_ID?.trim() ?? "";
-  const secretAccessKey = process.env.STORAGE_S3_SECRET_ACCESS_KEY?.trim() ?? "";
-  const bucket = process.env.STORAGE_S3_BUCKET?.trim() ?? "";
-  const publicUrl = storePublicUrl();
-  if (!host || !/^[a-z0-9-]+$/i.test(region) || !accessKeyId || !secretAccessKey || !/^[a-z0-9.-]{3,63}$/.test(bucket) || !publicUrl) return null;
-  return { host, region, accessKeyId, secretAccessKey, bucket, publicUrl };
+const gigabyte = 1_073_741_824;
+
+function env(id: ExternalStore) {
+  // Named in full: an environment variable is never read from a computed name.
+  if (id === "r2") {
+    return {
+      endpoint: process.env.STORAGE_R2_ENDPOINT,
+      region: process.env.STORAGE_R2_REGION,
+      bucket: process.env.STORAGE_R2_BUCKET,
+      accessKeyId: process.env.STORAGE_R2_ACCESS_KEY_ID,
+      secretAccessKey: process.env.STORAGE_R2_SECRET_ACCESS_KEY,
+      quotaGb: process.env.STORAGE_R2_QUOTA_GB,
+    };
+  }
+  return {
+    endpoint: process.env.STORAGE_B2_ENDPOINT,
+    region: process.env.STORAGE_B2_REGION,
+    bucket: process.env.STORAGE_B2_BUCKET,
+    accessKeyId: process.env.STORAGE_B2_ACCESS_KEY_ID,
+    secretAccessKey: process.env.STORAGE_B2_SECRET_ACCESS_KEY,
+    quotaGb: process.env.STORAGE_B2_QUOTA_GB,
+  };
 }
 
-// Address where anyone reads the files: "<publicUrl>/post-images/…". Without the trailing slash.
-export function storePublicUrl() {
-  const value = process.env.NEXT_PUBLIC_MEDIA_URL?.trim().replace(/\/+$/, "") ?? "";
-  return /^https:\/\/[a-z0-9.-]+(?:\/[a-z0-9._-]+)*$/i.test(value) ? value : "";
+export function storeConfig(id: ExternalStore): StoreConfig | null {
+  const values = env(id);
+  const host = storeHost(values.endpoint);
+  const region = values.region?.trim() || "auto";
+  const accessKeyId = values.accessKeyId?.trim() ?? "";
+  const secretAccessKey = values.secretAccessKey?.trim() ?? "";
+  const bucket = values.bucket?.trim() ?? "";
+  const publicUrl = mediaBases()[id];
+  // Free tiers: 10 GB on both. Change the variable after taking a paid plan.
+  const quotaGb = Number(values.quotaGb ?? 10);
+  const quota = Number.isFinite(quotaGb) && quotaGb > 0 ? quotaGb * gigabyte : 10 * gigabyte;
+  if (!host || !/^[a-z0-9-]+$/i.test(region) || !accessKeyId || !secretAccessKey || !/^[a-z0-9.-]{3,63}$/.test(bucket) || !publicUrl) return null;
+  return { id, host, region, accessKeyId, secretAccessKey, bucket, publicUrl, quota };
 }
 
 function objectUrl(config: StoreConfig, method: "GET" | "PUT" | "DELETE", key: string, expires: number, headers?: Record<string, string>) {

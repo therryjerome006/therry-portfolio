@@ -1,5 +1,7 @@
-import { MAX_AVATAR_BYTES, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS } from "@/lib/network/constants";
-import { storeConfig, storeDelete, storeGet, storePublicUrl, storePut } from "@/lib/network/object-store";
+import { MAX_AVATAR_BYTES, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, SUPABASE_FILE_LIMIT } from "@/lib/network/constants";
+import { storeConfig, storeDelete, storeGet, storePut } from "@/lib/network/object-store";
+import { forgetFile, registerFile, storeSpaces } from "@/lib/network/store-ledger";
+import { externalStores, mediaBases, mediaPrefixes, pickStore, type StoreId, type StoreKind } from "@/lib/network/store-routing";
 
 const buckets = {
   avatar: "avatars",
@@ -55,46 +57,42 @@ export function extensionFor(mime: string) {
   return "";
 }
 
-// Where a bucket's files go: the S3 store when it is set up, except profile photos (Supabase).
-function storeFor(bucket: string) {
-  return bucket === buckets.avatar ? null : storeConfig();
+export type StoredRef = { store: StoreId; bucket: NetworkBucket; path: string };
+
+const pathPattern = /^[a-z0-9/_-]+\.[a-z0-9]+$/i;
+
+export function networkFileUrl(store: StoreId, bucket: NetworkBucket, path: string) {
+  if (store === "supabase") return `${config().base}/storage/v1/object/public/${bucket}/${path}`;
+  return `${mediaBases()[store]}/${bucket}/${path}`;
 }
 
-export function networkFileUrl(bucket: NetworkBucket, path: string) {
-  const store = storeFor(bucket);
-  if (store) return `${store.publicUrl}/${bucket}/${path}`;
-  return `${config().base}/storage/v1/object/public/${bucket}/${path}`;
-}
-
-// Bucket and path of a file of ours, from its public URL (S3 store or Supabase).
-export function networkFileRef(url: string): { bucket: NetworkBucket; path: string; external: boolean } | null {
-  const storeBase = storePublicUrl();
-  const supabaseBase = config().base;
-  let rest = "";
-  let external = false;
-  if (storeBase && url.startsWith(`${storeBase}/`)) {
-    rest = url.slice(storeBase.length + 1);
-    external = true;
-  } else if (supabaseBase && url.startsWith(`${supabaseBase}/storage/v1/object/public/`)) {
-    rest = url.slice(`${supabaseBase}/storage/v1/object/public/`.length);
-  } else return null;
+// Storage, bucket and path of a file of ours, from its public address.
+export function networkFileRef(url: string): StoredRef | null {
+  const place = mediaPrefixes().find(({ base }) => url.startsWith(`${base}/`));
+  if (!place?.store) return null;
+  const rest = url.slice(place.base.length + 1);
   const slash = rest.indexOf("/");
   if (slash <= 0) return null;
   const bucket = rest.slice(0, slash) as NetworkBucket;
   const path = decodeURIComponent(rest.slice(slash + 1));
   if (!Object.values(buckets).includes(bucket)) return null;
-  if (!/^[a-z0-9/_-]+\.[a-z0-9]+$/i.test(path) || path.includes("..")) return null;
-  return { bucket, path, external };
+  if (!pathPattern.test(path) || path.includes("..")) return null;
+  return { store: place.store, bucket, path };
 }
 
-export async function uploadNetworkFile(bucket: NetworkBucket, path: string, body: Buffer, mime: string, upsert = false) {
-  if (!/^[a-z0-9/_-]+\.[a-z0-9]+$/i.test(path)) throw new Error("Chemin de fichier invalide.");
-  const store = storeFor(bucket);
-  if (store) {
-    // Paths carry a fresh UUID, so only the EXIF clean-up writes a file twice.
-    await storePut(store, `${bucket}/${path}`, body, mime);
-    return networkFileUrl(bucket, path);
-  }
+function kindOf(bucket: NetworkBucket): StoreKind {
+  return bucket === buckets.video ? "video" : "image";
+}
+
+// Picks the storage for a new file of this size: see storeOrder in store-routing.ts.
+// Profile photos always stay in Supabase.
+export async function chooseStore(bucket: NetworkBucket, size: number): Promise<StoreId | null> {
+  if (bucket === buckets.avatar) return "supabase";
+  if (!externalStores.some((id) => storeConfig(id))) return size <= SUPABASE_FILE_LIMIT ? "supabase" : null;
+  return pickStore(kindOf(bucket), size, await storeSpaces());
+}
+
+async function supabasePut(bucket: NetworkBucket, path: string, body: Buffer, mime: string, upsert: boolean) {
   const { base, key } = config();
   if (!base || !key) throw new Error("Ajoutez SUPABASE_SECRET_KEY pour envoyer des fichiers.");
   const response = await fetch(`${base}/storage/v1/object/${bucket}/${path}`, {
@@ -109,13 +107,36 @@ export async function uploadNetworkFile(bucket: NetworkBucket, path: string, bod
     body: new Uint8Array(body),
   });
   if (!response.ok) throw new Error("L'envoi vers le stockage a échoué.");
-  return `${base}/storage/v1/object/public/${bucket}/${path}`;
+}
+
+// Sends a file from the server. Without a storage given, the routing picks one.
+export async function uploadNetworkFile(bucket: NetworkBucket, path: string, body: Buffer, mime: string, upsert = false, store?: StoreId) {
+  if (!pathPattern.test(path)) throw new Error("Chemin de fichier invalide.");
+  const target = store ?? (await chooseStore(bucket, body.length));
+  if (!target) throw new Error("L'espace de stockage est plein.");
+  if (target === "supabase") {
+    await supabasePut(bucket, path, body, mime, upsert);
+    return networkFileUrl("supabase", bucket, path);
+  }
+  const external = storeConfig(target);
+  if (!external) throw new Error("Ce stockage n'est pas configuré.");
+  const key = `${bucket}/${path}`;
+  if (!(await registerFile(key, target, body.length, true))) throw new Error("Le registre des fichiers est indisponible.");
+  try {
+    await storePut(external, key, body, mime);
+  } catch (error) {
+    if (!upsert) await forgetFile(key);
+    throw error;
+  }
+  return networkFileUrl(target, bucket, path);
 }
 
 // Reads a stored file with the server's rights.
-export async function readNetworkFile(bucket: NetworkBucket, path: string, external: boolean) {
-  const store = external ? storeFor(bucket) : null;
-  if (external) return store ? storeGet(store, `${bucket}/${path}`) : null;
+export async function readNetworkFile(store: StoreId, bucket: NetworkBucket, path: string) {
+  if (store !== "supabase") {
+    const external = storeConfig(store);
+    return external ? storeGet(external, `${bucket}/${path}`) : null;
+  }
   const { base, key } = config();
   if (!base || !key) return null;
   const response = await fetch(`${base}/storage/v1/object/${bucket}/${path}`, {
@@ -129,9 +150,11 @@ export async function readNetworkFile(bucket: NetworkBucket, path: string, exter
 export async function deleteNetworkFile(url: string) {
   const ref = networkFileRef(url);
   if (!ref) return;
-  if (ref.external) {
-    const store = storeConfig();
-    if (store) await storeDelete(store, `${ref.bucket}/${ref.path}`);
+  if (ref.store !== "supabase") {
+    const external = storeConfig(ref.store);
+    const key = `${ref.bucket}/${ref.path}`;
+    if (external) await storeDelete(external, key);
+    await forgetFile(key);
     return;
   }
   const { base, key } = config();

@@ -1,8 +1,8 @@
-type Options = { nonce: string; supabaseUrl?: string; storageHost?: string; dev?: boolean };
+type Options = { nonce: string; supabaseUrl?: string; uploadHosts?: string[]; dev?: boolean };
 
 // What a page may load. Only scripts carrying this request's nonce run, so a script slipped
 // into a post, a name or an article does nothing even if an escaping bug lets it through.
-export function contentSecurityPolicy({ nonce, supabaseUrl, storageHost, dev = false }: Options) {
+export function contentSecurityPolicy({ nonce, supabaseUrl, uploadHosts = [], dev = false }: Options) {
   let supabase: string[] = [];
   try {
     const url = new URL(supabaseUrl ?? "");
@@ -10,8 +10,8 @@ export function contentSecurityPolicy({ nonce, supabaseUrl, storageHost, dev = f
   } catch {
     // Without Supabase the site still renders its static parts.
   }
-  // The browser sends members' photos and videos straight to the S3 store (B2, R2…).
-  const store = storageHost && /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i.test(storageHost) && storageHost.includes(".") ? [`https://${storageHost}`] : [];
+  // The browser sends members' photos and videos straight to R2 or B2.
+  const store = uploadHosts.filter((host) => /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i.test(host) && host.includes(".")).map((host) => `https://${host}`);
   const directives: [string, string[]][] = [
     ["default-src", ["'self'"]],
     ["script-src", ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...(dev ? ["'unsafe-eval'"] : [])]],

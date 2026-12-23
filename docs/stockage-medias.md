@@ -1,12 +1,12 @@
 # Stockage des médias
 
-Les photos et vidéos des publications, les couvertures et les images des articles vont dans
-un stockage compatible S3 : Backblaze B2, Cloudflare R2 ou Tigris. Le code est le même pour
-les trois, seules les variables changent. Les photos de profil restent dans Supabase Storage.
+Les photos et vidéos des publications, les couvertures et les images des articles peuvent
+être rangées dans trois stockages à la fois : **Supabase** (actif aujourd'hui), **Cloudflare
+R2** et **Backblaze B2**. Le site lit dans les trois. À chaque envoi, il choisit où ranger
+le fichier (voir *Aiguillage*). Les photos de profil restent toujours dans Supabase.
 
-Tant que les variables ne sont pas renseignées, tout continue d'aller dans Supabase (1 Go au
-total, 50 Mo par fichier). Les fichiers déjà envoyés restent où ils sont et s'affichent
-normalement, même après un changement de stockage.
+R2 et B2 restent éteints tant que leurs variables ne sont pas renseignées : on peut en
+brancher un seul, les deux, ou aucun. Les fichiers déjà envoyés restent où ils sont.
 
 ## Limites
 
@@ -19,29 +19,50 @@ normalement, même après un changement de stockage.
 
 La base applique les mêmes limites : `supabase/media-limits.sql` (appliqué en production).
 
+## Aiguillage
+
+| Fichier | Ordre d'essai | Pourquoi |
+|---|---|---|
+| Vidéo | R2, puis B2, puis Supabase | une vidéo est lue souvent et en entier : R2 ne fait jamais payer les lectures |
+| Photo, couverture, image d'article | B2, puis R2, puis Supabase | B2 est le stockage le moins cher et les lectures y sont gratuites jusqu'à 3 fois l'espace stocké |
+| Photo de profil | Supabase | |
+
+Un stockage est sauté s'il n'est pas configuré, si le fichier dépasse sa taille maximale
+(50 Mo pour Supabase gratuit) ou s'il serait rempli à plus de 90 % de son quota (10 Go
+pour R2 et B2, 1 Go pour Supabase, réglables). Ainsi chaque stockage reste dans son offre
+gratuite. Si aucun ne convient, l'envoi est refusé avec un message clair.
+
+L'espace occupé vient du registre `public.media_files` pour R2 et B2
+(`supabase/media-files.sql`), et de `storage.objects` pour Supabase. Si le registre est
+indisponible, R2 et B2 ne reçoivent plus rien jusqu'à son retour.
+
 ## Comparatif des offres gratuites
 
-| | Backblaze B2 | Cloudflare R2 | Tigris |
+| | Backblaze B2 | Cloudflare R2 | Supabase |
 |---|---|---|---|
-| Espace gratuit | 10 Go | 10 Go | 5 Go |
-| Lectures gratuites | 3 fois l'espace stocké par mois | illimitées | 100 000 par mois |
-| Carte bancaire | non pour le compte ; un bucket public demande un historique de paiement ou un petit paiement crédité sur le compte | oui, pour activer R2 | non annoncée |
-| Adresse publique | adresse S3 du bucket | `r2.dev`, limitée en débit | `tigrisfiles.io` |
+| Espace gratuit | 10 Go | 10 Go | 1 Go (tout compris) |
+| Lectures gratuites | 3 fois l'espace stocké par mois | illimitées | 5 Go par mois |
+| Carte bancaire | non pour le compte ; un bucket public demande un historique de paiement ou un petit paiement crédité sur le compte | oui, pour activer R2 | non |
+| Adresse publique | adresse S3 du bucket | `r2.dev`, limitée en débit | adresse Supabase |
 
 ## Variables Vercel
 
 À ajouter dans *Settings* → *Environment Variables* (Production et Preview), puis
 redéployer. Mettez les mêmes lignes dans `.env.local` pour le développement. Ne collez
-jamais la clé secrète dans un message ou un ticket.
+jamais une clé secrète dans un message ou un ticket. Appliquez `supabase/media-files.sql`
+avant de brancher R2 ou B2.
 
-| Nom | Rôle |
-|---|---|
-| `STORAGE_S3_ENDPOINT` | adresse de l'API S3 du fournisseur |
-| `STORAGE_S3_REGION` | région de signature |
-| `STORAGE_S3_BUCKET` | nom du bucket |
-| `STORAGE_S3_ACCESS_KEY_ID` | identifiant de la clé d'accès |
-| `STORAGE_S3_SECRET_ACCESS_KEY` | clé secrète |
-| `NEXT_PUBLIC_MEDIA_URL` | adresse publique de lecture : `<adresse>/post-images/…` doit afficher le fichier |
+| Cloudflare R2 | Backblaze B2 | Rôle |
+|---|---|---|
+| `STORAGE_R2_ENDPOINT` | `STORAGE_B2_ENDPOINT` | adresse de l'API S3 |
+| `STORAGE_R2_REGION` | `STORAGE_B2_REGION` | région de signature |
+| `STORAGE_R2_BUCKET` | `STORAGE_B2_BUCKET` | nom du bucket |
+| `STORAGE_R2_ACCESS_KEY_ID` | `STORAGE_B2_ACCESS_KEY_ID` | identifiant de la clé |
+| `STORAGE_R2_SECRET_ACCESS_KEY` | `STORAGE_B2_SECRET_ACCESS_KEY` | clé secrète |
+| `NEXT_PUBLIC_MEDIA_URL_R2` | `NEXT_PUBLIC_MEDIA_URL_B2` | adresse publique : `<adresse>/post-images/…` affiche le fichier |
+| `STORAGE_R2_QUOTA_GB` | `STORAGE_B2_QUOTA_GB` | facultatif, 10 par défaut |
+
+`STORAGE_SUPABASE_QUOTA_GB` (facultatif, 1 par défaut) règle la part de Supabase.
 
 ## Backblaze B2
 
@@ -62,12 +83,12 @@ jamais la clé secrète dans un message ou un ticket.
 
    | Nom | Valeur |
    |---|---|
-   | `STORAGE_S3_ENDPOINT` | `https://s3.eu-central-003.backblazeb2.com` (votre endpoint) |
-   | `STORAGE_S3_REGION` | `eu-central-003` |
-   | `STORAGE_S3_BUCKET` | nom du bucket |
-   | `STORAGE_S3_ACCESS_KEY_ID` | keyID |
-   | `STORAGE_S3_SECRET_ACCESS_KEY` | applicationKey |
-   | `NEXT_PUBLIC_MEDIA_URL` | `https://<bucket>.s3.eu-central-003.backblazeb2.com` |
+   | `STORAGE_B2_ENDPOINT` | `https://s3.eu-central-003.backblazeb2.com` (votre endpoint) |
+   | `STORAGE_B2_REGION` | `eu-central-003` |
+   | `STORAGE_B2_BUCKET` | nom du bucket |
+   | `STORAGE_B2_ACCESS_KEY_ID` | keyID |
+   | `STORAGE_B2_SECRET_ACCESS_KEY` | applicationKey |
+   | `NEXT_PUBLIC_MEDIA_URL_B2` | `https://<bucket>.s3.eu-central-003.backblazeb2.com` |
 
 Au-delà des lectures gratuites, Backblaze facture 0,01 $ par Go. Les plafonds se règlent
 dans *Caps & Alerts* : un plafond atteint bloque les lectures au lieu de facturer.
@@ -91,41 +112,45 @@ dans *Caps & Alerts* : un plafond atteint bloque les lectures au lieu de facture
    ```
 
 5. *Manage API tokens* → *Create Account API token*, *Object Read & Write* sur ce bucket.
-6. Variables : `STORAGE_S3_ENDPOINT` = `https://<identifiant du compte>.r2.cloudflarestorage.com`,
-   `STORAGE_S3_REGION` = `auto`, `NEXT_PUBLIC_MEDIA_URL` = `https://pub-….r2.dev`.
+6. Variables : `STORAGE_R2_ENDPOINT` = `https://<identifiant du compte>.r2.cloudflarestorage.com`,
+   `STORAGE_R2_REGION` = `auto`, `STORAGE_R2_BUCKET`, `STORAGE_R2_ACCESS_KEY_ID`,
+   `STORAGE_R2_SECRET_ACCESS_KEY`, `NEXT_PUBLIC_MEDIA_URL_R2` = `https://pub-….r2.dev`.
 
 L'adresse `r2.dev` est prévue pour le démarrage (débit limité, pas de cache). Un nom de
 domaine géré par Cloudflare peut ensuite être relié au bucket.
 
-## Tigris
+## Autre fournisseur S3 (Tigris…)
 
-Non testé. Bucket public sur console.tigris.dev, règle CORS autorisant `PUT` avec les
-en-têtes `content-type` et `cache-control`, puis `STORAGE_S3_ENDPOINT` =
-`https://t3.storage.dev`, `STORAGE_S3_REGION` = `auto`, `NEXT_PUBLIC_MEDIA_URL` =
-`https://<bucket>.t3.tigrisfiles.io`.
+Le code parle le langage S3 standard. Un autre fournisseur peut prendre la place de R2
+ou de B2 en réutilisant ses variables (adresse, région, clés, adresse publique), à
+condition d'autoriser les envois `PUT` en CORS avec les en-têtes `content-type` et
+`cache-control`.
 
 ## Fonctionnement
 
 - Le navigateur demande au serveur une adresse d'envoi signée, valable 10 minutes. Le type
   et la taille exacte du fichier font partie de la signature : le stockage refuse tout
   autre fichier.
-- Le fichier part directement du navigateur vers le stockage, sans passer par Vercel.
+- Le serveur inscrit d'abord le fichier au registre (stockage choisi, taille annoncée),
+  puis le fichier part directement du navigateur vers le stockage, sans passer par Vercel.
 - Avant qu'une publication pointe vers le fichier, le serveur le relit et le vérifie
   (vraie photo JPEG/PNG/WebP ou vraie vidéo MP4, durée, taille, compte propriétaire,
   suppression des données GPS). Un fichier refusé est supprimé.
 - Les fichiers sont rangés par type : `post-images/`, `post-videos/`, `article-images/`,
   puis l'identifiant du membre.
 
-## Changer de stockage
+## Déplacer un bucket
 
-Changez les variables et redéployez. Les nouveaux fichiers vont dans le nouveau stockage.
-Mettez l'ancienne adresse publique dans `NEXT_PUBLIC_MEDIA_URL_PREVIOUS` (plusieurs
-adresses séparées par des virgules) : les images déjà placées dans les articles restent
-affichées. Les anciens fichiers restent lisibles tant que l'ancien bucket existe ; pour le
-fermer, il faut d'abord copier les fichiers puis remplacer l'ancienne adresse dans la base
-(médias des publications, couvertures et texte des articles, contenus éditoriaux).
+Les nouveaux fichiers suivent les variables. Si l'adresse publique d'un bucket change,
+mettez l'ancienne dans `NEXT_PUBLIC_MEDIA_URL_PREVIOUS` (plusieurs adresses séparées par
+des virgules) : les images déjà placées dans les articles restent affichées. Pour fermer
+un ancien bucket, il faut d'abord copier les fichiers puis remplacer l'ancienne adresse
+dans la base (médias des publications, couvertures et texte des articles, contenus
+éditoriaux).
 
 ## Limites connues
 
-- Un fichier envoyé puis abandonné (formulaire fermé) reste dans le bucket.
+- Un fichier envoyé puis abandonné (formulaire fermé) reste dans le bucket. Pour R2 et
+  B2, le registre le marque (`claimed = false`) : un nettoyage automatique pourra s'en
+  servir.
 - La médiathèque de l'admin et les fichiers privés des talents restent dans Supabase.
