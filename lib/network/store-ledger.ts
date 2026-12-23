@@ -1,15 +1,11 @@
 import { dbPool } from "@/lib/media/db";
 import { storeConfig } from "@/lib/network/object-store";
 import { externalStores, type ExternalStore, type StoreSpace } from "@/lib/network/store-routing";
-import { SUPABASE_FILE_LIMIT } from "@/lib/network/constants";
 
 // Register of the files kept in R2 and B2 (supabase/media-files.sql): which storage holds
-// a file, and how much room each storage uses. Files in Supabase are not listed: their
-// sizes come from storage.objects.
+// a file, and how much room each storage uses. Files in Supabase are not listed.
 
 const gigabyte = 1_073_741_824;
-// Free Supabase plan: 1 GB for all buckets, profile photos included.
-const supabaseQuota = Number(process.env.STORAGE_SUPABASE_QUOTA_GB ?? 1) * gigabyte || gigabyte;
 // Largest single upload to R2 or B2 (S3 PUT): 5 GB. The site's own limits are far below.
 const externalMaxFile = 5 * gigabyte;
 
@@ -17,14 +13,7 @@ export async function storeSpaces(): Promise<StoreSpace[]> {
   const db = dbPool();
   const configured = externalStores.map((id) => storeConfig(id)).filter((config) => config !== null);
   let external = new Map<string, number>();
-  let supabase: number | null = null;
   if (db) {
-    try {
-      const { rows } = await db.query<{ total: string }>("select coalesce(sum((metadata->>'size')::bigint), 0)::text as total from storage.objects");
-      supabase = Number(rows[0]?.total ?? 0);
-    } catch (error) {
-      console.error("storage usage", error instanceof Error ? error.message : "query");
-    }
     if (configured.length) {
       try {
         const { rows } = await db.query<{ store: string; total: string }>("select store, sum(bytes)::text as total from public.media_files group by store");
@@ -37,9 +26,8 @@ export async function storeSpaces(): Promise<StoreSpace[]> {
     }
   }
   const registerDown = external.get("unknown") === -1;
+  // Only R2 and B2 take posts' files; Supabase is not a fallback for them.
   return [
-    // Supabase caps a free project itself, so an unknown usage does not block it.
-    { id: "supabase", used: supabase ?? 0, quota: supabaseQuota, maxFile: SUPABASE_FILE_LIMIT },
     ...configured.map((config) => ({ id: config.id, used: registerDown ? null : (external.get(config.id) ?? 0), quota: config.quota, maxFile: externalMaxFile })),
   ];
 }

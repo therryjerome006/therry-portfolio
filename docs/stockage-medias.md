@@ -1,12 +1,15 @@
 # Stockage des médias
 
-Les photos et vidéos des publications, les couvertures et les images des articles peuvent
-être rangées dans trois stockages à la fois : **Supabase** (actif aujourd'hui), **Cloudflare
-R2** et **Backblaze B2**. Le site lit dans les trois. À chaque envoi, il choisit où ranger
-le fichier (voir *Aiguillage*). Les photos de profil restent toujours dans Supabase.
+Chaque stockage a son rôle :
 
-R2 et B2 restent éteints tant que leurs variables ne sont pas renseignées : on peut en
-brancher un seul, les deux, ou aucun. Les fichiers déjà envoyés restent où ils sont.
+- **Supabase** : les photos de profil, et les articles (couvertures et images dans le texte).
+- **Cloudflare R2** et **Backblaze B2** : les photos et vidéos des publications.
+
+Le site lit dans les trois. R2 et B2 restent éteints tant que leurs variables ne sont pas
+renseignées : on peut en brancher un seul, les deux, ou aucun. **Tant qu'aucun n'est
+branché, les publications vont dans Supabase**, pour que le site marche. Dès que l'un des
+deux l'est, Supabase ne reçoit plus aucune photo ni vidéo de publication. Les fichiers déjà
+envoyés restent où ils sont.
 
 ## Limites
 
@@ -23,17 +26,17 @@ La base applique les mêmes limites : `supabase/media-limits.sql` (appliqué en 
 
 | Fichier | Ordre d'essai | Pourquoi |
 |---|---|---|
-| Vidéo | R2, puis B2, puis Supabase | une vidéo est lue souvent et en entier : R2 ne fait jamais payer les lectures |
-| Photo, couverture, image d'article | B2, puis R2, puis Supabase | B2 est le stockage le moins cher et les lectures y sont gratuites jusqu'à 3 fois l'espace stocké |
-| Photo de profil | Supabase | |
+| Vidéo de publication | R2, puis B2 | une vidéo est lue souvent et en entier : R2 ne fait jamais payer les lectures |
+| Photo de publication | B2, puis R2 | B2 est le stockage le moins cher et les lectures y sont gratuites jusqu'à 3 fois l'espace stocké |
+| Couverture et images d'article | Supabase uniquement | |
+| Photo de profil | Supabase uniquement | |
 
-Un stockage est sauté s'il n'est pas configuré, si le fichier dépasse sa taille maximale
-(50 Mo pour Supabase gratuit) ou s'il serait rempli à plus de 90 % de son quota (10 Go
-pour R2 et B2, 1 Go pour Supabase, réglables). Ainsi chaque stockage reste dans son offre
-gratuite. Si aucun ne convient, l'envoi est refusé avec un message clair.
+Entre R2 et B2, un stockage est sauté s'il n'est pas configuré ou s'il serait rempli à plus
+de 90 % de son quota (10 Go chacun, réglable). Ainsi chacun reste dans son offre gratuite.
+Si les deux sont pleins, l'envoi est refusé avec un message clair : il ne retombe pas sur
+Supabase. Supabase refuse un fichier de plus de 50 Mo (offre gratuite).
 
-L'espace occupé vient du registre `public.media_files` pour R2 et B2
-(`supabase/media-files.sql`), et de `storage.objects` pour Supabase. Si le registre est
+L'espace occupé vient du registre `public.media_files` (`supabase/media-files.sql`). Si le registre est
 indisponible, R2 et B2 ne reçoivent plus rien jusqu'à son retour.
 
 ## Comparatif des offres gratuites
@@ -61,8 +64,6 @@ avant de brancher R2 ou B2.
 | `STORAGE_R2_SECRET_ACCESS_KEY` | `STORAGE_B2_SECRET_ACCESS_KEY` | clé secrète |
 | `NEXT_PUBLIC_MEDIA_URL_R2` | `NEXT_PUBLIC_MEDIA_URL_B2` | adresse publique : `<adresse>/post-images/…` affiche le fichier |
 | `STORAGE_R2_QUOTA_GB` | `STORAGE_B2_QUOTA_GB` | facultatif, 10 par défaut |
-
-`STORAGE_SUPABASE_QUOTA_GB` (facultatif, 1 par défaut) règle la part de Supabase.
 
 ## Backblaze B2
 

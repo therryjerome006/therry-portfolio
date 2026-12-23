@@ -84,12 +84,22 @@ function kindOf(bucket: NetworkBucket): StoreKind {
   return bucket === buckets.video ? "video" : "image";
 }
 
-// Picks the storage for a new file of this size: see storeOrder in store-routing.ts.
-// Profile photos always stay in Supabase.
+// Profile photos and articles (covers and inline pictures) are kept by Supabase only.
+export function supabaseOnly(bucket: NetworkBucket) {
+  return bucket === buckets.avatar || bucket === buckets.article;
+}
+
+// Picks the storage for a new file of this size (see storeOrder in store-routing.ts).
+// Posts' photos and videos go to Cloudflare R2 or Backblaze B2; while neither is set up,
+// they go to Supabase.
 export async function chooseStore(bucket: NetworkBucket, size: number): Promise<StoreId | null> {
-  if (bucket === buckets.avatar) return "supabase";
-  if (!externalStores.some((id) => storeConfig(id))) return size <= SUPABASE_FILE_LIMIT ? "supabase" : null;
+  if (supabaseOnly(bucket) || !hasExternalConfig()) return size <= SUPABASE_FILE_LIMIT ? "supabase" : null;
   return pickStore(kindOf(bucket), size, await storeSpaces());
+}
+
+// True once Cloudflare R2 or Backblaze B2 is set up on the server.
+export function hasExternalConfig() {
+  return externalStores.some((id) => storeConfig(id));
 }
 
 async function supabasePut(bucket: NetworkBucket, path: string, body: Buffer, mime: string, upsert: boolean) {
