@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { PAGE_SIZE } from "@/lib/network/constants";
+import { emptyDetails, readDetails, type ShowcaseDetails } from "@/lib/talents/showcase";
 
 export const talentPageSize = PAGE_SIZE + 4;
 
@@ -26,6 +27,9 @@ export type TalentPerson = {
   languages: string[];
   categories: { slug: string; name: string }[];
   updatedAt: string;
+  coverId: string;
+  works: number;
+  details: ShowcaseDetails;
 };
 
 export type TalentService = {
@@ -95,6 +99,9 @@ function mapTalent(row: Row, names: Map<string, { username: string; avatarUrl: s
       return { slug: category?.slug ?? "", name: category?.name ?? "" };
     }).filter((item) => item.name),
     updatedAt: text(row.updated_at),
+    coverId: "",
+    works: 0,
+    details: emptyDetails(),
   };
 }
 
@@ -261,10 +268,63 @@ export async function loadPolicy() {
   };
 }
 
+/** Showcase details each viewer may see, one call for a whole list. Empty when the table is not there yet. */
+export async function loadDetails(userIds: string[]) {
+  const supabase = await createClient();
+  const ids = [...new Set(userIds.filter(Boolean))].slice(0, 48);
+  const result = new Map<string, ShowcaseDetails>();
+  if (!supabase || ids.length === 0) return result;
+  const { data, error } = await supabase.rpc("talent_public_details_many", { targets: ids });
+  if (error || !Array.isArray(data)) return result;
+  for (const row of data as { user_id: string; details: unknown }[]) result.set(text(row.user_id), readDetails(row.details));
+  return result;
+}
+
+export type PortfolioCover = { itemId: string; userId: string; title: string; mediaIds: string[] };
+
+/** Published works with their images in order, for the given people. RLS hides what the viewer may not see. */
+async function worksFor(userIds: string[]) {
+  const supabase = await createClient();
+  const ids = [...new Set(userIds.filter(Boolean))];
+  if (!supabase || ids.length === 0) return [] as PortfolioCover[];
+  const { data } = await supabase
+    .from("portfolio_items")
+    .select("id, user_id, title, sort_order, portfolio_media(id, sort_order, created_at)")
+    .in("user_id", ids)
+    .eq("status", "published")
+    .order("sort_order")
+    .order("updated_at", { ascending: false })
+    .limit(200);
+  return (data ?? []).map((row) => ({
+    itemId: text(row.id),
+    userId: text(row.user_id),
+    title: text(row.title),
+    mediaIds: orderedMedia(row.portfolio_media),
+  }));
+}
+
+function orderedMedia(input: unknown) {
+  const rows = Array.isArray(input) ? (input as Row[]) : [];
+  return rows
+    .slice()
+    .sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0) || text(a.created_at).localeCompare(text(b.created_at)))
+    .map((row) => text(row.id));
+}
+
 async function decorateTalents(rows: Row[]) {
   const categories = await loadCategories();
-  const names = await namesFor(rows.map((row) => text(row.user_id)));
-  return rows.map((row) => mapTalent(row, names, categories));
+  const userIds = rows.map((row) => text(row.user_id));
+  const [names, details, works] = await Promise.all([namesFor(userIds), loadDetails(userIds), worksFor(userIds)]);
+  return rows.map((row) => {
+    const person = mapTalent(row, names, categories);
+    const own = works.filter((work) => work.userId === person.userId);
+    return {
+      ...person,
+      details: details.get(person.userId) ?? emptyDetails(),
+      works: own.length,
+      coverId: own.find((work) => work.mediaIds.length > 0)?.mediaIds[0] ?? "",
+    };
+  });
 }
 
 async function decorateServices(rows: Row[]) {
@@ -336,7 +396,7 @@ export async function loadTalentByUsername(username: string) {
   const person = (await decorateTalents([data as Row]))[0];
   const [{ data: skills }, { data: portfolio }, { data: services }, { data: reviews }] = await Promise.all([
     supabase.from("talent_skills").select("level, skills(name)").eq("user_id", profile.id),
-    supabase.from("portfolio_items").select("id, title, description, origin, period_label, role_label, external_url, status, sort_order").eq("user_id", profile.id).order("sort_order"),
+    supabase.from("portfolio_items").select("id, title, description, origin, period_label, role_label, external_url, status, sort_order, category_id, portfolio_media(id, sort_order, created_at)").eq("user_id", profile.id).order("sort_order").order("updated_at", { ascending: false }),
     supabase.from("services").select(serviceSelect).eq("user_id", profile.id).order("updated_at", { ascending: false }),
     supabase.from("talent_reviews").select("id, rating, body, reply, created_at, status").eq("subject_id", profile.id).eq("status", "published").order("created_at", { ascending: false }).limit(12),
   ]);
@@ -355,6 +415,8 @@ export async function loadTalentByUsername(username: string) {
       role: text(row.role_label),
       url: text(row.external_url),
       status: text(row.status),
+      mediaIds: orderedMedia(row.portfolio_media),
+      category: text(row.category_id),
     })),
     services: await decorateServices((services ?? []) as Row[]),
     reviews: (reviews ?? []).map((row) => ({
@@ -467,4 +529,125 @@ export async function loadOpportunity(id: string) {
   const { data } = await supabase.from("opportunities").select(opportunitySelect).eq("id", id).maybeSingle();
   if (!data) return null;
   return (await decorateOpportunities([data as Row]))[0] ?? null;
+}
+
+export type GalleryItem = {
+  id: string;
+  userId: string;
+  username: string;
+  name: string;
+  avatarUrl: string;
+  title: string;
+  description: string;
+  origin: string;
+  category: string;
+  mediaIds: string[];
+};
+
+/** Published works from every member the viewer may see, newest first, those with images first. */
+export async function loadGallery(page: number, categorySlug = "") {
+  const supabase = await createClient();
+  if (!supabase) return [] as GalleryItem[];
+  const categories = await loadCategories();
+  const chosen = categories.find((item) => item.slug === categorySlug);
+  const ids = chosen ? [chosen.id, ...categories.filter((item) => item.parentId === chosen.id).map((item) => item.id)] : [];
+  const from = page * talentPageSize;
+  let request = supabase
+    .from("portfolio_items")
+    .select("id, user_id, title, description, origin, category_id, portfolio_media!inner(id, sort_order, created_at)")
+    .eq("status", "published");
+  if (ids.length > 0) request = request.in("category_id", ids);
+  const { data } = await request.order("updated_at", { ascending: false }).range(from, from + talentPageSize - 1);
+  const names = await namesFor((data ?? []).map((row) => text(row.user_id)));
+  return (data ?? []).map((row) => {
+    const name = names.get(text(row.user_id));
+    return {
+      id: text(row.id),
+      userId: text(row.user_id),
+      username: name?.username ?? "",
+      name: name?.displayName ?? "",
+      avatarUrl: name?.avatarUrl ?? "",
+      title: text(row.title),
+      description: text(row.description),
+      origin: text(row.origin),
+      category: categoryName(categories, text(row.category_id)),
+      mediaIds: orderedMedia(row.portfolio_media),
+    };
+  });
+}
+
+export async function loadPortfolioItem(id: string) {
+  const supabase = await createClient();
+  if (!supabase || !/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const { data } = await supabase
+    .from("portfolio_items")
+    .select("id, user_id, title, description, origin, role_label, period_label, external_url, status, category_id, updated_at, portfolio_media(id, sort_order, created_at, alt_text), portfolio_skills(skills(name))")
+    .eq("id", id)
+    .maybeSingle();
+  if (!data) return null;
+  const [categories, names, others] = await Promise.all([
+    loadCategories(),
+    namesFor([text(data.user_id)]),
+    worksFor([text(data.user_id)]),
+  ]);
+  const name = names.get(text(data.user_id));
+  const media = (Array.isArray(data.portfolio_media) ? (data.portfolio_media as Row[]) : [])
+    .slice()
+    .sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0) || text(a.created_at).localeCompare(text(b.created_at)))
+    .map((row) => ({ id: text(row.id), alt: text(row.alt_text) }));
+  const skills = (Array.isArray(data.portfolio_skills) ? (data.portfolio_skills as Row[]) : [])
+    .map((row) => {
+      const skill = (Array.isArray(row.skills) ? row.skills[0] : row.skills) as Row | null;
+      return text(skill?.name);
+    })
+    .filter(Boolean);
+  return {
+    id: text(data.id),
+    userId: text(data.user_id),
+    username: name?.username ?? "",
+    name: name?.displayName ?? "",
+    avatarUrl: name?.avatarUrl ?? "",
+    title: text(data.title),
+    description: text(data.description),
+    origin: text(data.origin),
+    role: text(data.role_label),
+    period: text(data.period_label),
+    url: text(data.external_url),
+    status: text(data.status),
+    category: categoryName(categories, text(data.category_id)),
+    media,
+    skills,
+    others: others.filter((work) => work.itemId !== text(data.id)).slice(0, 6),
+  };
+}
+
+export type ClientSummary = {
+  memberSince: string;
+  published: number;
+  open: number;
+  projects: number;
+  done: number;
+  cancelled: number;
+  reviews: number;
+  rating: number | null;
+};
+
+/** Totals only, for signed-in members. Null when hidden, blocked or not available yet. */
+export async function loadClientSummary(clientId: string): Promise<ClientSummary | null> {
+  const supabase = await createClient();
+  if (!supabase || !clientId) return null;
+  const { data, error } = await supabase.rpc("talent_client_summary", { client: clientId });
+  if (error || !data || typeof data !== "object") return null;
+  const row = data as Row;
+  const count = (value: unknown) => Number(value) || 0;
+  return {
+    memberSince: text(row.member_since),
+    published: count(row.published),
+    open: count(row.open),
+    projects: count(row.projects),
+    done: count(row.done),
+    cancelled: count(row.cancelled),
+    reviews: count(row.reviews),
+    rating: row.rating == null ? null : Number(row.rating),
+  };
 }

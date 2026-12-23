@@ -6,9 +6,10 @@ import { extensionFor, imageKind } from "@/lib/network/media";
 import { isExplicit } from "@/lib/network/safety";
 import { ensureProfile } from "@/lib/social/queries";
 import { createClient } from "@/lib/supabase/server";
-import { talentError } from "@/lib/talents/copy";
+import { talentError, talentErrors } from "@/lib/talents/copy";
 import { deleteTalentFile, stripJpegExif, uploadTalentFile } from "@/lib/talents/files";
 import { containsOffPlatform, containsPrivateContact, opportunityPublishStatus, profileProgress } from "@/lib/talents/rules";
+import { adultBands, isEmail, normalizeLink, visibilityFromForm } from "@/lib/talents/showcase";
 
 type Result = { error?: string; auth?: boolean };
 
@@ -148,23 +149,30 @@ export async function savePortfolio(formData: FormData): Promise<Result> {
   await current.supabase.from("portfolio_skills").delete().eq("item_id", itemId);
   const skillIds = ids(formData, "skills");
   if (skillIds.length > 0) await current.supabase.from("portfolio_skills").insert(skillIds.map((skillId) => ({ item_id: itemId, skill_id: skillId })));
-  const file = formData.get("image");
-  if (file instanceof File && file.size > 0) {
-    if (file.size > 8_388_608) return { error: "L'image doit faire moins de 8 Mo." };
-    const body = Buffer.from(await file.arrayBuffer());
-    const mime = imageKind(body);
-    if (!mime) return { error: "Utilisez une image JPEG, PNG ou WebP." };
-    const prepared = mime === "image/jpeg" ? stripJpegExif(body) : body;
-    const path = `${current.userId}/${crypto.randomUUID()}.${extensionFor(mime)}`;
-    try {
-      await uploadTalentFile(path, prepared, mime);
-    } catch {
-      return { error: "L'image n'a pas pu être envoyée." };
-    }
-    const media = await current.supabase.from("portfolio_media").insert({ item_id: itemId, storage_path: path, mime_type: mime, file_size: prepared.length });
-    if (media.error) {
-      await deleteTalentFile(path);
-      return fail(media.error, "L'image n'a pas pu être reliée à la réalisation.");
+  const files = formData.getAll("image").filter((file): file is File => file instanceof File && file.size > 0);
+  if (files.length > 0) {
+    const { data: existing } = await current.supabase.from("portfolio_media").select("sort_order").eq("item_id", itemId);
+    const room = maxWorkImages - (existing?.length ?? 0);
+    if (files.length > room) return { error: room > 0 ? `Vous pouvez encore ajouter ${room} image${room > 1 ? "s" : ""} à cette réalisation.` : `Une réalisation compte au plus ${maxWorkImages} images.` };
+    let order = Math.max(-1, ...(existing ?? []).map((row) => Number(row.sort_order) || 0));
+    for (const file of files) {
+      if (file.size > 8_388_608) return { error: `« ${file.name} » dépasse 8 Mo.` };
+      const body = Buffer.from(await file.arrayBuffer());
+      const mime = imageKind(body);
+      if (!mime) return { error: `« ${file.name} » n'est pas une image JPEG, PNG ou WebP.` };
+      const prepared = mime === "image/jpeg" ? stripJpegExif(body) : body;
+      const path = `${current.userId}/${crypto.randomUUID()}.${extensionFor(mime)}`;
+      try {
+        await uploadTalentFile(path, prepared, mime);
+      } catch {
+        return { error: "L'image n'a pas pu être envoyée." };
+      }
+      order += 1;
+      const media = await current.supabase.from("portfolio_media").insert({ item_id: itemId, storage_path: path, mime_type: mime, file_size: prepared.length, sort_order: order });
+      if (media.error) {
+        await deleteTalentFile(path);
+        return fail(media.error, "L'image n'a pas pu être reliée à la réalisation.");
+      }
     }
   }
   refresh(`/talents/portfolio/${itemId}`);
@@ -182,8 +190,146 @@ export async function deletePortfolio(formData: FormData): Promise<Result> {
   const removed = await current.supabase.from("portfolio_items").delete().eq("id", id).eq("user_id", current.userId);
   if (removed.error) return { error: "Cette réalisation est encore utilisée par un service ou une candidature." };
   for (const item of media ?? []) await deleteTalentFile(String(item.storage_path));
-  refresh("/talents/moi");
-  redirect("/talents/moi?espace=portfolio");
+  refresh("/talents/moi/realisations");
+  redirect("/talents/moi/realisations");
+}
+
+const maxWorkImages = 8;
+
+function ownedId(formData: FormData, name: string) {
+  const value = String(formData.get(name) ?? "");
+  return /^[0-9a-f-]{36}$/i.test(value) ? value : "";
+}
+
+/** Optional details of the showcase, and who may see each part. Contacts outside TY Space need an adult account. */
+export async function saveShowcase(formData: FormData): Promise<Result> {
+  const current = await session();
+  if ("error" in current) return { error: current.error };
+  if (!("userId" in current) || !current.userId) return { auth: true };
+  const { data: profile } = await current.supabase.from("talent_profiles").select("user_id").eq("user_id", current.userId).maybeSingle();
+  if (!profile) return { error: "Créez d'abord votre profil professionnel, dans l'onglet Profil." };
+  const location = clean(formData.get("location"), 60);
+  const rateText = String(formData.get("rate") ?? "").trim().replace(/\s/g, "").replace(",", ".");
+  const rate = rateText ? Number(rateText) : null;
+  if (rate != null && (!Number.isFinite(rate) || rate <= 0 || rate > 1_000_000)) return { error: "Indiquez un tarif en chiffres, ou laissez le champ vide." };
+  const currency = String(formData.get("currency") ?? "HTG");
+  const unit = String(formData.get("unit") ?? "heure");
+  const response = String(formData.get("response") ?? "");
+  const experienceText = String(formData.get("experience") ?? "").trim();
+  const experience = experienceText === "" ? null : Number(experienceText);
+  if (experience != null && (!Number.isInteger(experience) || experience < 0 || experience > 60)) return { error: "Les années d'expérience vont de 0 à 60." };
+  if (!["HTG", "USD"].includes(currency) || !["heure", "jour", "projet"].includes(unit) || !["", "heures", "jour", "semaine"].includes(response)) return { error: "Choix inconnu." };
+  const rawLinks = formData.getAll("links").map((value) => String(value).trim()).filter(Boolean).slice(0, 6);
+  const links: string[] = [];
+  for (const raw of rawLinks) {
+    const link = normalizeLink(raw);
+    if (!link) return { error: `Ce lien n'est pas accepté : ${raw.slice(0, 60)}. Utilisez une adresse https complète.` };
+    if (!links.includes(link)) links.push(link);
+  }
+  const email = String(formData.get("contactEmail") ?? "").trim().toLowerCase().slice(0, 120);
+  const contactRaw = String(formData.get("contactUrl") ?? "").trim();
+  const contactUrl = contactRaw ? normalizeLink(contactRaw) : "";
+  if (email && !isEmail(email)) return { error: "L'adresse e-mail n'est pas valide." };
+  if (contactRaw && !contactUrl) return { error: "Le lien de contact doit être une adresse https complète." };
+  if ((email || contactUrl) && !adultBands.includes(current.ageBand)) return { error: "Un contact hors de TY Space est réservé aux membres majeurs. Les clients vous écrivent ici, via vos services et vos missions." };
+  if (blocked(location)) return { error: talentError("contenu", "Ce texte n'est pas autorisé.") };
+  const visibility = visibilityFromForm((name) => String(formData.get(name) ?? ""));
+  const row = {
+    user_id: current.userId,
+    location,
+    rate_cents: rate == null ? null : Math.round(rate * 100),
+    rate_currency: currency,
+    rate_unit: unit,
+    response_time: response,
+    experience_years: experience,
+    links,
+    contact_email: email,
+    contact_url: contactUrl,
+    visibility,
+  };
+  const saved = await current.supabase.from("talent_showcase").upsert(row, { onConflict: "user_id" });
+  if (saved.error) {
+    if (saved.error.message.includes("age")) return { error: "Un contact hors de TY Space est réservé aux membres majeurs." };
+    if (saved.error.message.includes("liens")) return { error: "Un des liens n'est pas accepté." };
+    return fail(saved.error, "La vitrine n'a pas pu être enregistrée.");
+  }
+  refresh("/talents/moi/vitrine");
+  redirect("/talents/moi/vitrine?etat=enregistre");
+}
+
+/** Moves a work one place up or down in the owner's list; the order is the one clients see. */
+export async function movePortfolio(formData: FormData): Promise<Result> {
+  const current = await session();
+  if ("error" in current) return { error: current.error };
+  if (!("userId" in current) || !current.userId) return { auth: true };
+  const id = ownedId(formData, "id");
+  const direction = formData.get("direction") === "up" ? -1 : 1;
+  const { data } = await current.supabase.from("portfolio_items").select("id").eq("user_id", current.userId).order("sort_order").order("updated_at", { ascending: false });
+  const list = (data ?? []).map((row) => String(row.id));
+  const from = list.indexOf(id);
+  const to = from + direction;
+  if (from < 0 || to < 0 || to >= list.length) return {};
+  [list[from], list[to]] = [list[to], list[from]];
+  for (const [index, itemId] of list.entries()) {
+    await current.supabase.from("portfolio_items").update({ sort_order: index }).eq("id", itemId).eq("user_id", current.userId);
+  }
+  refresh("/talents/moi/realisations");
+  return {};
+}
+
+/** Puts an image first: the first image is the cover of the work and of the showcase card. */
+export async function setPortfolioCover(formData: FormData): Promise<Result> {
+  const current = await session();
+  if ("error" in current) return { error: current.error };
+  if (!("userId" in current) || !current.userId) return { auth: true };
+  const itemId = ownedId(formData, "item");
+  const mediaId = ownedId(formData, "media");
+  const { data: item } = await current.supabase.from("portfolio_items").select("id").eq("id", itemId).eq("user_id", current.userId).maybeSingle();
+  if (!item) return { error: talentErrors.introuvable };
+  const { data } = await current.supabase.from("portfolio_media").select("id").eq("item_id", itemId).order("sort_order").order("created_at");
+  const list = (data ?? []).map((row) => String(row.id)).filter((id) => id !== mediaId);
+  if (!(data ?? []).some((row) => String(row.id) === mediaId)) return { error: talentErrors.introuvable };
+  for (const [index, id] of [mediaId, ...list].entries()) {
+    await current.supabase.from("portfolio_media").update({ sort_order: index }).eq("id", id);
+  }
+  refresh(`/talents/portfolio/${itemId}`);
+  revalidatePath(`/talents/moi/portfolio/${itemId}`);
+  return {};
+}
+
+export async function savePortfolioImageText(formData: FormData): Promise<Result> {
+  const current = await session();
+  if ("error" in current) return { error: current.error };
+  if (!("userId" in current) || !current.userId) return { auth: true };
+  const itemId = ownedId(formData, "item");
+  const mediaId = ownedId(formData, "media");
+  const alt = clean(formData.get("alt"), 120);
+  if (blocked(alt)) return { error: talentError("contenu", "Ce texte n'est pas autorisé.") };
+  const { data: item } = await current.supabase.from("portfolio_items").select("id").eq("id", itemId).eq("user_id", current.userId).maybeSingle();
+  if (!item) return { error: talentErrors.introuvable };
+  const saved = await current.supabase.from("portfolio_media").update({ alt_text: alt }).eq("id", mediaId).eq("item_id", itemId);
+  if (saved.error) return fail(saved.error, "La description n'a pas pu être enregistrée.");
+  revalidatePath(`/talents/moi/portfolio/${itemId}`);
+  revalidatePath(`/talents/portfolio/${itemId}`);
+  return {};
+}
+
+export async function deletePortfolioImage(formData: FormData): Promise<Result> {
+  const current = await session();
+  if ("error" in current) return { error: current.error };
+  if (!("userId" in current) || !current.userId) return { auth: true };
+  const itemId = ownedId(formData, "item");
+  const mediaId = ownedId(formData, "media");
+  const { data: item } = await current.supabase.from("portfolio_items").select("id").eq("id", itemId).eq("user_id", current.userId).maybeSingle();
+  if (!item) return { error: talentErrors.introuvable };
+  const { data: media } = await current.supabase.from("portfolio_media").select("storage_path").eq("id", mediaId).eq("item_id", itemId).maybeSingle();
+  if (!media) return { error: talentErrors.introuvable };
+  const removed = await current.supabase.from("portfolio_media").delete().eq("id", mediaId).eq("item_id", itemId);
+  if (removed.error) return fail(removed.error, "L'image n'a pas pu être retirée.");
+  await deleteTalentFile(String(media.storage_path));
+  refresh(`/talents/portfolio/${itemId}`);
+  revalidatePath(`/talents/moi/portfolio/${itemId}`);
+  return {};
 }
 
 export async function saveService(formData: FormData): Promise<Result> {

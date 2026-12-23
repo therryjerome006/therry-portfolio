@@ -9,6 +9,7 @@ import { TalentNav } from "@/components/talents/TalentNav";
 import { paymentNotice } from "@/lib/talents/copy";
 import { categoryTree, loadCategories } from "@/lib/talents/queries";
 import { createClient } from "@/lib/supabase/server";
+import "./talents.css";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Talents", robots: { index: false, follow: false } };
@@ -37,16 +38,17 @@ export default async function TalentsLayout({ children }: { children: ReactNode 
             </button>
           </form>
           <nav className="market-tools" aria-label="Compte marketplace">
-            <Link href="/">Retourner à la communauté</Link>
-            <Link href="/talents/favoris">Ouvrir mes favoris</Link>
-            <Link href="/talents/opportunites">Voir les projets</Link>
-            {user ? <Link href="/talents/moi">Ouvrir mon espace</Link> : <Link href="/connexion?next=/talents">Se connecter</Link>}
+            <Link href="/talents/realisations">Réalisations</Link>
+            <Link href="/talents/opportunites">Projets</Link>
+            <Link href="/talents/favoris">Favoris</Link>
+            {user ? <Link href="/talents/moi">Mon espace</Link> : <Link href="/connexion?next=/talents">Se connecter</Link>}
+            <Link href="/" className="market-tools-back">Communauté</Link>
           </nav>
         </div>
         <MegaMenu groups={groups} />
       </header>
       <div className="market-wrap">
-        {path.startsWith("/talents/moi") ? <TalentNav signedIn path={path} /> : null}
+        {path.startsWith("/talents/moi") ? <TalentNav path={path} /> : null}
         {children}
       </div>
       <p className="market-foot">{paymentNotice}</p>
