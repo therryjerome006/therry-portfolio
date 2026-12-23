@@ -31,7 +31,7 @@ export default async function HistoryPage() {
     <ul className="grid gap-2">
       {events.length === 0 ? <li className="text-sm text-muted">Aucun événement.</li> : null}
       {events.map((event) => (
-        <li key={event.id} className="border border-line bg-white px-4 py-3 text-sm">
+        <li key={event.id} className="panel px-4 py-3 text-sm">
           <span className="font-semibold">{labels[event.action] || event.action}</span>
           {event.detail ? <span className="text-muted"> · {event.detail}</span> : null}
           <span className="mt-1 block text-xs text-muted">

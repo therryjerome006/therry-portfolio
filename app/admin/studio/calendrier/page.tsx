@@ -27,15 +27,15 @@ export default async function CalendarPage({ searchParams }: Props) {
   return (
     <div className="grid gap-4">
       <form className="flex flex-wrap gap-2">
-        <select name="profil" defaultValue={query.profil || ""} className="border border-line bg-white px-3 py-2 text-sm">
+        <select name="profil" defaultValue={query.profil || ""} className="rounded-xl border border-line bg-surface px-3 py-2 text-sm">
           <option value="">Tous les profils</option>
           {profiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.name}</option>)}
         </select>
-        <select name="categorie" defaultValue={query.categorie || ""} className="border border-line bg-white px-3 py-2 text-sm">
+        <select name="categorie" defaultValue={query.categorie || ""} className="rounded-xl border border-line bg-surface px-3 py-2 text-sm">
           <option value="">Toutes les catégories</option>
           {editorialCategories.map((category) => <option key={category.id} value={category.id}>{category.label}</option>)}
         </select>
-        <select name="format" defaultValue={query.format || ""} className="border border-line bg-white px-3 py-2 text-sm">
+        <select name="format" defaultValue={query.format || ""} className="rounded-xl border border-line bg-surface px-3 py-2 text-sm">
           <option value="">Tous les formats</option>
           <option value="text">Texte</option>
           <option value="photo">Photo</option>
@@ -48,7 +48,7 @@ export default async function CalendarPage({ searchParams }: Props) {
       {ordered.length === 0 ? <p className="text-sm text-muted">Aucune publication programmée.</p> : null}
       <div className="grid gap-4">
         {ordered.map(([day, rows]) => (
-          <section key={day} className="border border-line bg-white p-4">
+          <section key={day} className="panel p-4">
             <h2 className="font-bold">{day}</h2>
             <ul className="mt-3 grid gap-3">
               {rows.map((item) => (

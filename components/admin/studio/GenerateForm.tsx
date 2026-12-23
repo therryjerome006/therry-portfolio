@@ -12,7 +12,7 @@ function Submit() {
 
 export function GenerateForm({ profiles, enabled }: { profiles: EditorialProfile[]; enabled: boolean }) {
   return (
-    <form action={generateEditorialDrafts} className="grid gap-4 border border-line bg-white p-4">
+    <form action={generateEditorialDrafts} className="grid gap-4 panel p-4">
       {!enabled ? <p className="text-sm">L&apos;IA n&apos;est pas configurée. Vous pouvez continuer à écrire dans « Nouvelle publication ».</p> : null}
       <label className="grid gap-1 text-sm font-semibold">Nombre de brouillons (maximum {AI_BATCH_MAX})
         <input name="count" type="number" min={1} max={AI_BATCH_MAX} defaultValue={4} className="border border-line px-3 py-2 font-normal" />

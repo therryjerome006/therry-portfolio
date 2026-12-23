@@ -35,7 +35,7 @@ export function Composer({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
-      <form action={saveEditorialItem} className="grid gap-3 border border-line bg-white p-4">
+      <form action={saveEditorialItem} className="grid gap-3 panel p-4">
         {item ? <input type="hidden" name="id" value={item.id} /> : null}
         <label className="grid gap-1 text-sm font-semibold">Profil éditorial
           <select name="profileId" value={profileId} onChange={(event) => setProfileId(event.target.value)} className="border border-line px-3 py-2 font-normal">
@@ -102,9 +102,9 @@ export function Composer({
           )}
         </div>
       </form>
-      <aside className="border border-line bg-white p-4">
-        <p className="text-xs font-bold uppercase tracking-wide text-muted">Aperçu</p>
-        <p className="mt-3 text-sm font-bold">{profile?.name || "Profil"} <span className="ml-1 border border-accent px-1 text-[0.65rem] uppercase text-accent">Éditorial</span></p>
+      <aside className="panel p-4">
+        <p className="text-xs font-bold text-muted">Aperçu</p>
+        <p className="mt-3 text-sm font-bold">{profile?.name || "Profil"} <span className="ml-1 border border-accent px-1 text-[0.65rem] text-accent">Éditorial</span></p>
         {kind === "article" && title ? <h2 className="mt-3 text-xl font-bold">{title}</h2> : null}
         {preview && kind !== "video" ? (
           // eslint-disable-next-line @next/next/no-img-element

@@ -1,11 +1,15 @@
 import type { ReactNode } from "react";
-import { AdminHeader } from "@/components/admin/AdminHeader";
+import { AdminNav } from "@/components/admin/AdminNav";
+import { pendingWork } from "@/lib/admin/dashboard";
 
-export function AdminShell({ children }: { children: ReactNode }) {
+export async function AdminShell({ children }: { children: ReactNode }) {
+  const pending = await pendingWork();
   return (
-    <div className="min-h-screen bg-[#f4f8ff]">
-      <AdminHeader />
-      <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-12">{children}</div>
+    <div className="admin-shell">
+      <AdminNav pending={pending} />
+      <main className="admin-main">
+        <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">{children}</div>
+      </main>
     </div>
   );
 }

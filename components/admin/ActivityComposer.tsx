@@ -143,7 +143,7 @@ export function ActivityComposer({ post, saved }: { post?: ActivityPost; saved?:
         )}
       />
 
-      <div className="border-[3px] border-[#12263f] bg-white">
+      <div className="panel">
         {slides.length === 0 ? (
           <label className="grid aspect-[4/5] cursor-pointer place-items-center bg-black px-6 text-center text-sm font-semibold text-white">
             Ajouter des photos
@@ -201,9 +201,9 @@ export function ActivityComposer({ post, saved }: { post?: ActivityPost; saved?:
         {progress ? <p className="border-t border-line px-4 py-3 text-xs font-semibold">Envoi… {progress}</p> : null}
       </div>
 
-      <div className="border-[3px] border-[#12263f] bg-white p-5">
+      <div className="panel p-5">
         {saved ? (
-          <p className="mb-4 border border-line bg-[#f7fbff] px-3 py-2 text-sm text-ink">Publication enregistrée.</p>
+          <p className="mb-4 rounded-2xl bg-soft px-3 py-2 text-sm text-ink">Publication enregistrée.</p>
         ) : null}
         <label className="grid gap-2 text-sm font-semibold">
           Activité
@@ -239,7 +239,7 @@ export function ActivityComposer({ post, saved }: { post?: ActivityPost; saved?:
           </select>
         </label>
         {error ? (
-          <p className="mt-4 border border-danger/30 bg-[#fff1f4] px-3 py-2 text-sm text-danger" role="alert">
+          <p className="mt-4 rounded-2xl bg-[#fff1f4] px-3 py-2 text-sm text-danger" role="alert">
             {error}
           </p>
         ) : null}

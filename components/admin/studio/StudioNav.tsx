@@ -18,11 +18,11 @@ const links = [
 export function StudioNav() {
   const pathname = usePathname();
   return (
-    <nav className="flex gap-2 overflow-x-auto pb-2" aria-label="Studio de contenu">
+    <nav className="flex gap-1.5 overflow-x-auto pb-2" aria-label="Studio de contenu" style={{ scrollbarWidth: "none" }}>
       {links.map((link) => {
         const active = link.href === "/admin/studio" ? pathname === link.href : pathname.startsWith(link.href);
         return (
-          <Link key={link.href} href={link.href} className={`shrink-0 border px-3 py-2 text-sm font-semibold ${active ? "border-accent text-accent" : "border-line text-muted"}`}>
+          <Link key={link.href} href={link.href} className="section-tab" aria-current={active ? "page" : undefined}>
             {link.label}
           </Link>
         );

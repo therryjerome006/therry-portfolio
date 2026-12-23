@@ -29,5 +29,5 @@ const messages: Record<string, string> = {
 
 export function Etat({ code }: { code?: string }) {
   if (!code || !messages[code]) return null;
-  return <p className="border border-line bg-white px-3 py-2 text-sm">{messages[code]}</p>;
+  return <p className="rounded-xl border border-line bg-surface px-3 py-2 text-sm">{messages[code]}</p>;
 }

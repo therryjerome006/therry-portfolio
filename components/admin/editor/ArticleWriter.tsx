@@ -125,15 +125,15 @@ export function ArticleWriter({
   ];
 
   return (
-    <div className="word-page border-[3px] border-[#12263f] bg-white">
-      <div className="word-toolbar flex items-center gap-2 overflow-x-auto border-b border-line bg-white px-3 py-2 sm:flex-wrap sm:overflow-visible">
+    <div className="word-page panel">
+      <div className="word-toolbar flex items-center gap-2 overflow-x-auto border-b border-line bg-surface px-3 py-2 sm:flex-wrap sm:overflow-visible">
         <select
           aria-label="Police"
           title="Police"
           disabled={!editor}
           value={format.font ?? ""}
           onChange={(event) => setFormat({ font: event.target.value || null })}
-          className="h-9 w-40 shrink-0 border border-line bg-white px-2 text-sm text-ink"
+          className="h-9 w-40 shrink-0 rounded-xl border border-line bg-surface px-2 text-sm text-ink"
         >
           <option value="">Police du site</option>
           {fonts.map((font) => (
@@ -148,7 +148,7 @@ export function ArticleWriter({
           disabled={!editor}
           value={format.size ?? ""}
           onChange={(event) => setFormat({ size: event.target.value || null })}
-          className="h-9 w-28 shrink-0 border border-line bg-white px-2 text-sm text-ink"
+          className="h-9 w-28 shrink-0 rounded-xl border border-line bg-surface px-2 text-sm text-ink"
         >
           <option value="">Normal</option>
           {sizes.map((size) => (
@@ -213,7 +213,7 @@ export function ArticleWriter({
         </div>
         <button
           type="button"
-          className="inline-flex h-9 shrink-0 items-center gap-2 border border-[#12263f] bg-[#12263f] px-3 text-sm font-semibold text-white"
+          className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl bg-ink px-3 text-sm font-semibold text-bg"
           disabled={!editor}
           onClick={() =>
             editor
@@ -265,8 +265,8 @@ function Tool({
       disabled={disabled}
       aria-pressed={active}
       onClick={onClick}
-      className={`grid h-9 w-9 shrink-0 place-items-center border ${
-        active ? "border-accent bg-accent text-white" : "border-line bg-white text-ink"
+      className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl border ${
+        active ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink"
       } disabled:opacity-40`}
     >
       {children}

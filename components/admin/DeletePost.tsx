@@ -11,7 +11,7 @@ export function DeletePost({ slug }: { slug: string }) {
       }}
     >
       <input type="hidden" name="slug" value={slug} />
-      <button type="submit" className="btn h-10 min-h-0 border border-danger/40 bg-white px-3 text-sm text-danger">
+      <button type="submit" className="btn h-10 min-h-0 border border-danger/40 bg-surface px-3 text-sm text-danger">
         Supprimer
       </button>
     </form>

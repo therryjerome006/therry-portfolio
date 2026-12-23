@@ -32,7 +32,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const authed = await adminAccess();
 
   if (!loginPage && !authed) {
-    redirect(`/admin/login?next=${encodeURIComponent(safeAdminNext(trusted ? pathname : "/admin/blog"))}`);
+    redirect(`/admin/login?next=${encodeURIComponent(safeAdminNext(trusted ? pathname : "/admin"))}`);
   }
 
   if (!authed) return children;

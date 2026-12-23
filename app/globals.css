@@ -48,10 +48,6 @@ html {
   scroll-padding-top: 5.5rem;
 }
 
-main {
-  perspective: 1400px;
-}
-
 html {
   background: var(--bg);
 }
@@ -2488,3 +2484,162 @@ html[data-theme="dark"] .cover-wash {
   text-align: center;
 }
 
+
+/* ---------- Administration ---------- */
+
+.admin-shell {
+  min-height: 100dvh;
+  background: var(--bg);
+}
+
+.admin-rail {
+  display: none;
+}
+
+.admin-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  height: 3.75rem;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 0 0.5rem 0 1rem;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(16px);
+}
+
+.admin-sheet {
+  position: fixed;
+  inset: 3.75rem 0 0;
+  z-index: 39;
+  overflow-y: auto;
+  background: var(--bg);
+  padding: 1rem 1rem 2rem;
+}
+
+@media (min-width: 1024px) {
+  .admin-bar,
+  .admin-sheet {
+    display: none;
+  }
+
+  .admin-rail {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 40;
+    display: flex;
+    width: 16rem;
+    flex-direction: column;
+    overflow-y: auto;
+    scrollbar-width: none;
+    border-right: 1px solid var(--line);
+    background: var(--surface);
+    padding: 0 0.9rem;
+  }
+
+  .admin-main {
+    margin-left: 16rem;
+  }
+}
+
+.admin-group {
+  margin-bottom: 0.3rem;
+  padding-left: 0.75rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.admin-link {
+  display: flex;
+  min-height: 2.45rem;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 12px;
+  padding: 0 0.75rem;
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.admin-link:hover {
+  background: var(--soft);
+}
+
+.admin-link[aria-current="page"] {
+  background: var(--soft);
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+.admin-badge {
+  min-width: 1.4rem;
+  border-radius: 999px;
+  background: var(--like);
+  padding: 0.1rem 0.4rem;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 750;
+  text-align: center;
+}
+
+.admin-dot {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: var(--like);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+/* Dashboard tiles. A tile with work waiting stands out; an empty one stays quiet. */
+.admin-tile {
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-media);
+  background: var(--surface);
+  padding: 1rem 1.1rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.admin-tile:hover {
+  border-color: var(--accent);
+}
+
+.admin-tile.is-waiting {
+  border-color: color-mix(in srgb, var(--like) 45%, var(--line));
+  background: color-mix(in srgb, var(--like) 7%, var(--surface));
+}
+
+.admin-figure {
+  font-size: 2rem;
+  font-weight: 750;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-meter {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--soft);
+}
+
+.admin-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.admin-meter.is-high > span {
+  background: var(--like);
+}

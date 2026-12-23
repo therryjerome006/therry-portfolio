@@ -19,8 +19,7 @@ export default async function EditPostPage({
 
   return (
     <div>
-      <p className="kicker">Rédaction</p>
-      <h1 className="display mt-3 text-4xl text-ink sm:text-5xl">Modifier l&apos;article</h1>
+      <h1 className="text-3xl font-bold text-ink">Modifier l&apos;article</h1>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">{post.title}</p>
       <p className="mt-4 flex flex-wrap gap-4">
         <Link href="/admin/blog" className="text-sm font-semibold text-accent">

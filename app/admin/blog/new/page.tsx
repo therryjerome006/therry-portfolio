@@ -7,8 +7,7 @@ export default async function NewPostPage() {
 
   return (
     <div>
-      <p className="kicker">Rédaction</p>
-      <h1 className="display mt-3 text-4xl text-ink sm:text-5xl">Nouvel article</h1>
+      <h1 className="text-3xl font-bold text-ink">Nouvel article</h1>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
         Écrivez le texte comme dans un document. Ajoutez un bloc de code quand vous voulez les couleurs, les langages et les suggestions. Enregistrez un brouillon, ou publiez pour le montrer sur le blog.
       </p>

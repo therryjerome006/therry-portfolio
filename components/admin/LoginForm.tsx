@@ -8,12 +8,12 @@ export function LoginForm({ next, configured, accountReady }: { next?: string; c
   const [state, action, pending] = useActionState(login, null);
 
   return (
-    <form action={action} className="grid gap-5 border-[3px] border-[#12263f] bg-white p-6">
-      <input type="hidden" name="next" value={next ?? "/admin/blog"} />
+    <form action={action} className="panel grid gap-5 p-6">
+      <input type="hidden" name="next" value={next ?? "/admin"} />
       {accountReady ? (
-        <p className="border border-line bg-[#f7fbff] px-3 py-2 text-sm leading-6 text-muted">Compte administrateur reconnu. Entrez le mot de passe.</p>
+        <p className="rounded-2xl bg-soft px-4 py-3 text-sm leading-6 text-muted">Compte administrateur reconnu. Entrez le mot de passe.</p>
       ) : (
-        <p className="border border-line bg-[#f7fbff] px-3 py-2 text-sm leading-6 text-muted">
+        <p className="rounded-2xl bg-soft px-4 py-3 text-sm leading-6 text-muted">
           Connectez-vous d&apos;abord avec le compte administrateur.{" "}
           <Link href={`/connexion?next=${encodeURIComponent(next || "/admin/login")}`} className="font-semibold text-ink">
             Ouvrir la connexion
@@ -21,7 +21,7 @@ export function LoginForm({ next, configured, accountReady }: { next?: string; c
         </p>
       )}
       {!configured ? (
-        <p className="border border-line bg-[#f7fbff] px-3 py-2 text-sm leading-6 text-muted">
+        <p className="rounded-2xl bg-soft px-4 py-3 text-sm leading-6 text-muted">
           Ajoutez <code className="inline-code">ADMIN_PASSWORD</code> dans <code className="inline-code">.env.local</code>, puis redémarrez le serveur.
         </p>
       ) : null}
@@ -37,7 +37,7 @@ export function LoginForm({ next, configured, accountReady }: { next?: string; c
         />
       </label>
       {state?.error ? (
-        <p className="border border-danger/30 bg-[#fff1f4] px-3 py-2 text-sm text-danger" role="alert">
+        <p className="rounded-2xl bg-[#fff1f4] px-4 py-3 text-sm text-danger" role="alert">
           {state.error}
         </p>
       ) : null}

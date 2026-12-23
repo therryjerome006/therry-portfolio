@@ -18,9 +18,8 @@ export default async function EditMediaPage({
 
   return (
     <div>
-      <div className="border-t-[8px] border-[#1d6fe8] bg-white px-5 py-7 sm:px-7">
-        <p className="kicker">Media</p>
-        <h1 className="display mt-3 text-4xl text-ink">Modifier</h1>
+      <div className="">
+        <h1 className="text-3xl font-bold text-ink">Modifier</h1>
       </div>
       <div className="mt-6">
         <MediaEditor post={post} saved={query.saved === "1"} />

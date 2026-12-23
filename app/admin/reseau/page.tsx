@@ -112,15 +112,15 @@ export default async function AdminNetworkPage({ searchParams }: { searchParams:
   const stats = counts.rows[0];
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-8">
+    <div className="w-full max-w-4xl">
       <h1 className="text-3xl font-bold">Réseau</h1>
-      {notice ? <p className="mt-4 border border-line bg-white p-4 text-sm">{notice}</p> : null}
+      {notice ? <p className="mt-4 panel p-4 text-sm">{notice}</p> : null}
       <section className="mt-6">
         <h2 className="text-lg font-bold">Demandes d&apos;établissements</h2>
         <p className="mt-1 text-sm leading-6 text-muted">Un établissement n&apos;existe qu&apos;après accord. Le demandeur en devient le gérant principal.</p>
         <ul className="mt-3 grid gap-3">
           {requests.rows.map((request) => (
-            <li key={request.id} className="border border-line bg-white p-4">
+            <li key={request.id} className="panel p-4">
               <p className="text-sm font-bold">{request.name}</p>
               <p className="mt-1 text-sm text-muted">
                 {request.community} · {request.display_name} · @{request.username}
@@ -153,7 +153,7 @@ export default async function AdminNetworkPage({ searchParams }: { searchParams:
         <p className="mt-1 text-sm leading-6 text-muted">Ces groupes sont créés sans demande. Vous pouvez les fermer, les signaler ou envoyer un avertissement.</p>
         <ul className="mt-3 grid gap-3">
           {memberGroups.rows.map((group) => (
-            <li key={group.id} className="border border-line bg-white p-4">
+            <li key={group.id} className="panel p-4">
               <p className="text-sm font-bold">
                 {group.name}
                 {group.status === "closed" ? " · fermé" : ""}
@@ -202,7 +202,7 @@ export default async function AdminNetworkPage({ searchParams }: { searchParams:
           ["Publications", stats?.posts],
           ["Signalements ouverts", stats?.reports],
         ].map(([label, value]) => (
-          <p key={label} className="border border-line bg-white p-4">
+          <p key={label} className="panel p-4">
             <span className="block text-2xl font-bold">{value ?? "0"}</span>
             <span className="text-sm text-muted">{label}</span>
           </p>
@@ -210,7 +210,7 @@ export default async function AdminNetworkPage({ searchParams }: { searchParams:
       </div>
       <ul className="mt-8 grid gap-3">
         {reports.rows.map((report) => (
-          <li key={report.id} className="border border-line bg-white p-4">
+          <li key={report.id} className="panel p-4">
             <p className="text-sm font-bold">
               {report.target_type} · {reportReasons.find((item) => item.value === report.reason)?.label ?? report.reason} · {report.status}
             </p>
@@ -246,7 +246,7 @@ export default async function AdminNetworkPage({ searchParams }: { searchParams:
         ))}
       </ul>
       {reports.rows.length === 0 ? <p className="mt-6 text-sm text-muted">Aucun signalement.</p> : null}
-      <form action={setSuspension} className="mt-10 grid max-w-md gap-3 border border-line bg-white p-4">
+      <form action={setSuspension} className="mt-10 grid max-w-md gap-3 panel p-4">
         <h2 className="font-bold">Suspendre un compte</h2>
         <input name="userId" className="field" placeholder="Identifiant du profil" aria-label="Identifiant du profil" />
         <div className="flex gap-2">
