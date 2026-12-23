@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Search, Sparkles } from "lucide-react";
+import { Avatar } from "@/components/network/Avatar";
 import { CommunityCard } from "@/components/network/CommunityCard";
+import { MediaGrid } from "@/components/network/MediaGrid";
 import { PostCard } from "@/components/network/PostCard";
 import { loadEditorialDirectory } from "@/lib/editorial/public";
 import { categoryLabel } from "@/lib/editorial/constants";
@@ -17,80 +20,102 @@ export default async function DiscoverPage() {
     loadFeed("tendances", 0),
     loadEditorialDirectory(),
     supabase
-      ? supabase.from("profiles").select("username, display_name, avatar_url, bio").order("created_at", { ascending: false }).limit(8)
+      ? supabase.from("profiles").select("username, display_name, avatar_url, bio").order("created_at", { ascending: false }).limit(12)
       : Promise.resolve({ data: [] }),
   ]);
+  const withMedia = trending.posts.filter((post) => post.media && !post.sensitive);
+  const twits = trending.posts.filter((post) => !post.media).slice(0, 3);
 
   return (
-    <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-6">
-      <section>
-        <h1 className="text-2xl font-bold">Découvrir</h1>
-        <p className="mt-3 text-sm"><Link href="/talents" className="font-semibold text-accent">TY Space Talents</Link> réunit les portfolios, les services et les missions publiés.</p>
-        <h2 className="mt-6 text-sm font-bold uppercase tracking-wide text-muted">Profils à suivre</h2>
-        <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {editorial.length === 0 ? <li className="text-sm text-muted">Aucun profil éditorial actif.</li> : null}
-          {editorial.map((profile) => (
-            <li key={profile.id}>
-              <Link href={`/redaction/${profile.slug}`} className="flex h-full gap-3 border border-line bg-white p-3">
-                <span className="grid h-12 w-12 shrink-0 place-items-center bg-[#e4edf8] text-sm font-bold">
-                  {profile.avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={profile.avatarUrl} alt="" className="h-12 w-12 object-cover" />
-                  ) : (
-                    profile.name.slice(0, 1)
-                  )}
-                </span>
-                <span className="min-w-0">
-                  <span className="block truncate font-bold">{profile.name}</span>
-                  <span className="block text-xs font-bold uppercase tracking-wide text-accent">Éditorial · {categoryLabel(profile.category)}</span>
-                  <span className="mt-1 block text-sm leading-5 text-muted">{profile.description}</span>
-                  <span className="mt-1 block text-xs text-muted">{profile.followers} {profile.followers > 1 ? "abonnés" : "abonné"}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <h2 className="mt-6 text-sm font-bold uppercase tracking-wide text-muted">Communautés</h2>
-        <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {communities.map((community) => (
-            <li key={community.id}>
-              <CommunityCard community={community} />
-            </li>
-          ))}
-        </ul>
+    <div className="mx-auto grid w-full max-w-4xl grid-cols-1 gap-8 px-4 py-4 lg:py-8">
+      <section className="grid gap-4">
+        <h1 className="text-3xl font-bold">Découvrir</h1>
+        <form action="/recherche" className="search-pill" role="search">
+          <Search size={20} aria-hidden="true" />
+          <input name="q" maxLength={60} placeholder="Chercher une personne ou un mot" aria-label="Rechercher" />
+        </form>
       </section>
-      <div className="grid gap-6">
-        <section>
-          <h2 className="text-sm font-bold uppercase tracking-wide text-muted">Nouveaux membres</h2>
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-            {(people.data ?? []).map((person) => (
-              <li key={person.username}>
-                <Link href={`/profil/${person.username}`} className="flex items-center gap-3 border border-line bg-white p-3">
-                  <span className="grid h-10 w-10 place-items-center bg-[#e4edf8] text-sm font-bold">
-                    {person.avatar_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={person.avatar_url} alt="" className="h-10 w-10 object-cover" />
-                    ) : (
-                      String(person.display_name).slice(0, 1).toUpperCase()
-                    )}
-                  </span>
-                  <span>
-                    <span className="block text-sm font-bold">{person.display_name}</span>
-                    <span className="text-xs text-muted">@{person.username}</span>
+
+      {withMedia.length ? (
+        <section className="grid gap-3" aria-labelledby="tendances">
+          <h2 id="tendances" className="text-lg font-bold">Les plus aimées</h2>
+          <MediaGrid posts={withMedia} wide />
+        </section>
+      ) : null}
+
+      {editorial.length ? (
+        <section className="grid gap-3" aria-labelledby="profils">
+          <h2 id="profils" className="text-lg font-bold">Profils à suivre</h2>
+          <ul className="scroll-row">
+            {editorial.map((profile) => (
+              <li key={profile.id}>
+                <Link href={`/redaction/${profile.slug}`} className="follow-card">
+                  <Avatar name={profile.name} url={profile.avatarUrl} size={64} ring />
+                  <span className="mt-2 line-clamp-1 font-bold">{profile.name}</span>
+                  <span className="text-sm text-accent">{categoryLabel(profile.category)}</span>
+                  <span className="mt-1 line-clamp-2 text-sm leading-5 text-muted">{profile.description}</span>
+                  <span className="mt-auto pt-2 text-xs text-muted">
+                    {profile.followers} {profile.followers > 1 ? "abonnés" : "abonné"}
                   </span>
                 </Link>
               </li>
             ))}
           </ul>
         </section>
-        <section className="grid gap-3">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-muted">Tendances</h2>
-          {trending.posts.map((post) => (
-            <PostCard key={post.id} post={post} />
-          ))}
-          {trending.posts.length === 0 ? <p className="text-sm text-muted">Les publications les plus aimées apparaîtront ici.</p> : null}
+      ) : null}
+
+      {(people.data ?? []).length ? (
+        <section className="grid gap-3" aria-labelledby="membres">
+          <h2 id="membres" className="text-lg font-bold">Nouveaux membres</h2>
+          <ul className="scroll-row is-people">
+            {(people.data ?? []).map((person) => (
+              <li key={person.username}>
+                <Link href={`/profil/${person.username}`} className="grid justify-items-center gap-1.5 text-center">
+                  <Avatar name={String(person.display_name)} url={person.avatar_url} size={64} />
+                  <span className="line-clamp-1 w-full text-sm font-semibold">{person.display_name}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
-      </div>
+      ) : null}
+
+      <section className="grid gap-3" aria-labelledby="communautes">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id="communautes" className="text-lg font-bold">Communautés</h2>
+          <Link href="/communautes" className="text-sm font-semibold text-accent">
+            Tout voir
+          </Link>
+        </div>
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {communities.slice(0, 6).map((community) => (
+            <li key={community.id}>
+              <CommunityCard community={community} />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {twits.length ? (
+        <section className="grid gap-3" aria-labelledby="twits">
+          <h2 id="twits" className="text-lg font-bold">Twits populaires</h2>
+          <div className="grid max-w-[34rem] grid-cols-1 gap-4">
+            {twits.map((post) => (
+              <PostCard key={post.id} post={post} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <Link href="/talents" className="panel flex items-center gap-4 p-5">
+        <span className="create-icon h-12 w-12">
+          <Sparkles size={22} />
+        </span>
+        <span>
+          <span className="block font-bold">TY Space Talents</span>
+          <span className="block text-sm text-muted">Portfolios, services et missions des membres.</span>
+        </span>
+      </Link>
     </div>
   );
 }

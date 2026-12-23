@@ -53,11 +53,11 @@ export function CoverField({ disabled }: { disabled?: boolean }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={preview} alt="Aperçu de la couverture" className="aspect-[16/9] w-full border border-line object-cover" />
           <div className="absolute right-3 bottom-3 flex flex-wrap gap-2">
-            <button type="button" disabled={disabled} onClick={() => input.current?.click()} className="inline-flex h-10 items-center gap-2 bg-white px-3 text-sm font-semibold text-ink shadow">
+            <button type="button" disabled={disabled} onClick={() => input.current?.click()} className="inline-flex h-10 items-center gap-2 rounded-full bg-surface px-3 text-sm font-semibold text-ink shadow">
               <RefreshCw size={16} aria-hidden="true" />
               Changer
             </button>
-            <button type="button" disabled={disabled} onClick={clear} className="inline-flex h-10 items-center gap-2 bg-white px-3 text-sm font-semibold text-danger shadow">
+            <button type="button" disabled={disabled} onClick={clear} className="inline-flex h-10 items-center gap-2 rounded-full bg-surface px-3 text-sm font-semibold text-danger shadow">
               <Trash2 size={16} aria-hidden="true" />
               Retirer
             </button>
@@ -68,7 +68,7 @@ export function CoverField({ disabled }: { disabled?: boolean }) {
           type="button"
           disabled={disabled}
           onClick={() => input.current?.click()}
-          className="grid aspect-[16/9] max-h-72 w-full place-content-center justify-items-center gap-2 border-2 border-dashed border-line bg-white px-4 text-center hover:border-accent"
+          className="grid aspect-[16/9] max-h-72 w-full place-content-center justify-items-center gap-2 rounded-[var(--radius-card)] border-2 border-dashed border-line bg-surface px-4 text-center hover:border-accent"
         >
           <ImagePlus size={28} className="text-accent" aria-hidden="true" />
           <span className="font-semibold">Ajouter une image de couverture</span>

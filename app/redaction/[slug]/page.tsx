@@ -4,6 +4,7 @@ import { ArticleCard } from "@/components/journal/ArticleCard";
 import { FollowButton } from "@/components/network/JoinButton";
 import { PersonCard } from "@/components/network/PersonCard";
 import { ProfileHeader } from "@/components/network/ProfileHeader";
+import { MediaGrid } from "@/components/network/MediaGrid";
 import { PostCard } from "@/components/network/PostCard";
 import { SectionTabs } from "@/components/network/SectionTabs";
 import { ReportButton } from "@/components/network/ReportButton";
@@ -96,7 +97,8 @@ export default async function EditorialProfilePage({ params, searchParams }: Pro
               return <PersonCard key={person.id} href={`/profil/${person.username}`} name={person.display_name} username={person.username} avatarUrl={person.avatar_url || ""} bio={person.bio || ""} />;
             })
           : null}
-        {tab !== "articles" && tab !== "abonnes" ? shown.map((post) => <PostCard key={post.id} post={post} />) : null}
+        {tab === "photos" || tab === "videos" ? <MediaGrid posts={shown} /> : null}
+        {tab !== "articles" && tab !== "abonnes" && tab !== "photos" && tab !== "videos" ? shown.map((post) => <PostCard key={post.id} post={post} />) : null}
         {tab === "articles" && articles.length === 0 ? <p className="text-sm text-muted">Aucun article.</p> : null}
         {tab === "abonnes" && followerIds.length === 0 ? <p className="text-sm text-muted">Aucun abonné.</p> : null}
         {tab !== "articles" && tab !== "abonnes" && shown.length === 0 ? <p className="text-sm text-muted">Aucune publication.</p> : null}

@@ -38,7 +38,7 @@ export function Composer({
 
   return (
     <form
-      className="grid gap-4 border border-line bg-white p-4"
+      className="panel grid gap-4 p-4 sm:p-5"
       onSubmit={(event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
@@ -62,9 +62,9 @@ export function Composer({
         });
       }}
     >
-      <div className="flex gap-2" role="tablist" aria-label="Type de publication">
+      <div className="flex gap-1.5" role="tablist" aria-label="Type de publication">
         {kinds.map((item) => (
-          <button key={item.id} type="button" className={`h-10 px-3 text-sm font-semibold ${kind === item.id ? "bg-accent text-white" : "border border-line text-ink"}`} onClick={() => setKind(item.id)}>
+          <button key={item.id} type="button" role="tab" aria-selected={kind === item.id} className="section-tab" aria-current={kind === item.id ? "page" : undefined} onClick={() => setKind(item.id)}>
             {item.label}
           </button>
         ))}

@@ -20,7 +20,7 @@ export function ArticleForm({ choices, defaults }: { choices: AgeBand[]; default
 
   return (
     <form
-      className="grid grid-cols-1 gap-4 border border-line bg-white p-4"
+      className="grid grid-cols-1 gap-4 panel p-4"
       onSubmit={(event) => {
         event.preventDefault();
         if (pending) return;

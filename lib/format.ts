@@ -25,3 +25,16 @@ export function formatRelative(value: string) {
 export function readingLabel(minutes: number) {
   return `${minutes} min de lecture`;
 }
+
+// Short age of a post for card headers: "3 min", "2 h", "4 j", then the date.
+export function formatAge(value: string) {
+  const delta = Date.now() - new Date(value).getTime();
+  const minutes = Math.round(delta / 60000);
+  if (minutes < 1) return "maintenant";
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} h`;
+  const days = Math.round(hours / 24);
+  if (days < 7) return `${days} j`;
+  return formatDate(value);
+}

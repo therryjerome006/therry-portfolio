@@ -81,7 +81,7 @@ export default async function CommunityArticlePage({ params }: Props) {
         related={related}
       >
         {"pending" in article && article.pending ? (
-          <p className="mb-6 border border-line bg-[#fff8e6] px-4 py-3 text-sm leading-6 text-ink">
+          <p className="mb-6 rounded-2xl bg-[#fff4d6] px-4 py-3 text-sm leading-6 text-[#5c4300]">
             Cet article attend la relecture de l&apos;équipe. Vous seul pouvez le lire pour l&apos;instant.
           </p>
         ) : null}

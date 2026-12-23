@@ -21,8 +21,8 @@ export default async function PublishPage({ searchParams }: { searchParams: Prom
   const ageBand = profile.data?.age_band || "unknown";
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 py-6">
-      <h1 className="text-2xl font-bold text-ink">Créer</h1>
+    <div className="mx-auto w-full max-w-xl px-4 py-4 lg:py-8">
+      <h1 className="text-3xl font-bold text-ink">Créer</h1>
       <p className="mt-1 text-sm text-muted">Un twit, une photo ou une vidéo de 5 minutes au plus.</p>
       <div className="mt-4">
         <Composer initialKind={kind} communities={communities} memberships={memberships} choices={audienceChoices(ageBand)} defaults={defaultAudience(ageBand)} />

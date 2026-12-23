@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Bookmark, Heart, MessageCircle, Share2 } from "lucide-react";
+import { Bookmark, Heart, MessageCircle, MoreHorizontal, Send } from "lucide-react";
 import { toggleSave } from "@/lib/actions/network";
 import { toggleLike } from "@/lib/actions/social";
 import { ReportButton } from "@/components/network/ReportButton";
@@ -31,6 +31,7 @@ export function FeedActions({
   const [state, setState] = useState({ liked, likeCount, saved });
   const [prompt, setPrompt] = useState(false);
   const [note, setNote] = useState("");
+  const [reporting, setReporting] = useState(false);
   const [pending, start] = useTransition();
   const next = encodeURIComponent(path);
   const reportType = kind === "text" ? "post" : kind;
@@ -54,18 +55,18 @@ export function FeedActions({
     <div className="grid gap-2">
       <div className="post-actions">
         {showLike ? (
-          <button type="button" className={`tone-like${state.liked ? " is-on" : ""}`} aria-pressed={state.liked} onClick={like} disabled={pending}>
-            <Heart size={16} fill={state.liked ? "currentColor" : "none"} />
+          <button type="button" className={`tone-like${state.liked ? " is-on" : ""}`} aria-pressed={state.liked} aria-label={state.liked ? "Je n'aime plus" : "J'aime"} onClick={like} disabled={pending}>
+            <Heart size={22} fill={state.liked ? "currentColor" : "none"} />
             {state.likeCount}
           </button>
         ) : (
-          <span className="inline-flex items-center gap-1 text-muted">
-            <Heart size={16} />
+          <span className="inline-flex items-center gap-1.5 px-3 text-muted">
+            <Heart size={22} />
             {likeCount}
           </span>
         )}
-        <Link href={`${path}#interactions`} className="tone-talk">
-          <MessageCircle size={16} />
+        <Link href={`${path}#interactions`} className="tone-talk" aria-label={`Commentaires : ${commentCount}`}>
+          <MessageCircle size={22} />
           {commentCount}
         </Link>
         <button
@@ -81,13 +82,14 @@ export function FeedActions({
             setNote("Lien copié.");
           }}
         >
-          <Share2 size={16} />
-          Partager
+          <Send size={21} />
+          <span className="sr-only">Partager</span>
         </button>
         {canSave ? <button
           type="button"
-          className={`tone-save${state.saved ? " is-on" : ""}`}
+          className={`tone-save push-end${state.saved ? " is-on" : ""}`}
           aria-pressed={state.saved}
+          aria-label={state.saved ? "Retirer des enregistrements" : "Enregistrer"}
           onClick={() => {
             const previous = state.saved;
             setState({ ...state, saved: !state.saved });
@@ -103,13 +105,17 @@ export function FeedActions({
             });
           }}
         >
-          <Bookmark size={16} fill={state.saved ? "currentColor" : "none"} />
-          Enregistrer
+          <Bookmark size={22} fill={state.saved ? "currentColor" : "none"} />
         </button> : null}
+        <button type="button" className={canSave ? "" : "push-end"} aria-label="Plus d'options" aria-expanded={reporting} onClick={() => setReporting((value) => !value)}>
+          <MoreHorizontal size={22} />
+        </button>
       </div>
-      <div className="px-4 pb-3">
-        <ReportButton targetType={reportType} targetId={postId} path={path} />
-      </div>
+      {reporting ? (
+        <div className="px-4 pb-2">
+          <ReportButton targetType={reportType} targetId={postId} path={path} startOpen onClose={() => setReporting(false)} />
+        </div>
+      ) : null}
       {prompt ? (
         <p className="px-4 text-sm text-ink">
           Connectez-vous pour interagir avec ce contenu.{" "}

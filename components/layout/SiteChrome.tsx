@@ -3,31 +3,36 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Footer } from "@/components/footer/Footer";
+import { SideRail } from "@/components/layout/SideRail";
 import { Navbar } from "@/components/navbar/Navbar";
 import { BottomNav } from "@/components/network/BottomNav";
+
+// The developer's own pages keep a footer; the network reads like an app, without one.
+const developerPages = ["/developpeur", "/realisations", "/blog", "/media", "/cv", "/projects"];
 
 export function SiteChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const admin = pathname.startsWith("/admin");
   const market = pathname.startsWith("/talents");
+  // Full-screen videos: no top bar, night colours on the bars that stay.
+  const watching = pathname.startsWith("/regarder");
+  const developer = developerPages.some((page) => pathname === page || pathname.startsWith(`${page}/`));
+
+  if (admin || market) {
+    return <main id="contenu" className={market ? "market-root" : undefined}>{children}</main>;
+  }
 
   return (
-    <>
-      {market ? null : (
-        <div className="atmosphere" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </div>
-      )}
-      <div className="relative z-10">
-        {admin || market ? null : <Navbar />}
-        <main id="contenu" className={admin ? undefined : market ? "market-root" : "pb-20 lg:pb-0"}>
+    <div className={`app-shell${watching ? " is-watching" : ""}`}>
+      <SideRail night={watching} />
+      <div className="app-main">
+        {watching ? null : <Navbar />}
+        <main id="contenu" className={watching ? undefined : "pb-24 lg:pb-10"}>
           {children}
         </main>
-        {admin || market ? null : <BottomNav />}
-        {admin || market ? null : <Footer />}
+        {developer ? <Footer /> : null}
       </div>
-    </>
+      <BottomNav night={watching} />
+    </div>
   );
 }

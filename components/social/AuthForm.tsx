@@ -98,7 +98,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup" | "forgot"; 
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-5 border-[3px] border-[#12263f] bg-white p-6">
+    <form onSubmit={onSubmit} className="panel grid gap-5 p-6">
       {mode === "signup" ? (
         <label className="grid gap-2 text-sm font-semibold">
           Nom affiché

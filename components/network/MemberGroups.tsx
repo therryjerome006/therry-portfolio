@@ -40,7 +40,7 @@ export function MemberGroups({
     <div className="grid gap-3">
       {groups.length === 0 ? <p className="text-sm text-muted">Aucun groupe pour le moment.</p> : null}
       {groups.map((group) => (
-        <section key={group.id} className="border border-line bg-white p-4">
+        <section key={group.id} className="panel p-4">
           <h3 className="text-sm font-bold">{group.name}</h3>
           <p className="mt-1 text-sm text-muted">
             Administré par {group.ownerName} · {group.members} {group.members > 1 ? "membres" : "membre"}
@@ -87,7 +87,7 @@ export function MemberGroups({
       ))}
       {signedIn ? (
         <form
-          className="grid gap-2 border border-line bg-white p-4"
+          className="grid gap-2 panel p-4"
           onSubmit={(event) => {
             event.preventDefault();
             run(() => createGroup(communityId, name, slug));
