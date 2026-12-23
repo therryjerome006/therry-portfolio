@@ -68,7 +68,7 @@ function CommentItem({
             <Link href={`/profil/${comment.author.username}`} className="font-bold text-ink">
               {comment.author.displayName}
             </Link>
-            <time className="ml-2 text-xs text-muted" dateTime={comment.createdAt}>
+            <time className="ml-2 text-xs text-muted" dateTime={comment.createdAt} suppressHydrationWarning>
               {formatDate(comment.createdAt)}
               {edited ? " · modifié" : ""}
             </time>

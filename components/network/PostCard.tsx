@@ -45,7 +45,7 @@ export function PostCard({ post, detailed = false }: { post: FeedPost; detailed?
               {post.author.displayName}
             </Link>
             {post.author.editorial ? <span className="chip shrink-0 px-2 py-0.5 text-[0.7rem] text-accent">Éditorial</span> : null}
-            <time dateTime={post.createdAt} className="shrink-0 text-sm text-muted">
+            <time dateTime={post.createdAt} className="shrink-0 text-sm text-muted" suppressHydrationWarning>
               {formatAge(post.createdAt)}
             </time>
           </p>
