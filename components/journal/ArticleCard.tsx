@@ -20,7 +20,7 @@ export function ArticleCard({
         <img src={cover} alt="" className="aspect-video w-full object-cover" />
       ) : null}
       <span className="block p-4">
-        {category ? <span className="text-xs font-bold uppercase tracking-wide text-accent">{category}</span> : null}
+        {category ? <span className="text-sm font-semibold text-accent">{category}</span> : null}
         <span className="mt-1 block text-lg font-bold text-ink">{title}</span>
         {excerpt ? <span className="mt-2 block text-sm leading-6 text-muted">{excerpt}</span> : null}
       </span>
