@@ -29,7 +29,7 @@ export default async function LibraryPage({ searchParams }: Props) {
   return (
     <div className="grid gap-4">
       <Etat code={query.etat} />
-      <form className="grid gap-3 border border-line bg-white p-4 sm:grid-cols-3">
+      <form className="grid gap-3 panel p-4 sm:grid-cols-3">
         <input name="q" defaultValue={query.q || ""} placeholder="Texte ou titre" className="border border-line px-3 py-2 text-sm" />
         <select name="profil" defaultValue={query.profil || ""} className="border border-line px-3 py-2 text-sm">
           <option value="">Tous les profils</option>
@@ -55,7 +55,7 @@ export default async function LibraryPage({ searchParams }: Props) {
       <ul className="grid gap-3">
           {items.length === 0 ? <li className="text-sm text-muted">Aucun contenu pour ces filtres.</li> : null}
           {items.map((item) => (
-            <li key={item.id} className="border border-line bg-white p-4">
+            <li key={item.id} className="panel p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <label className="flex items-start gap-3">
                   {item.status === "draft" || item.status === "failed" ? <input form="plan-form" type="checkbox" name="id" value={item.id} className="mt-1" /> : null}

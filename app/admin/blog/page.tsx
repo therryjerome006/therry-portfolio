@@ -41,10 +41,9 @@ export default async function AdminBlogPage({
 
   return (
     <div>
-      <div className="flex flex-wrap items-end justify-between gap-5 border-t-[8px] border-[#1d6fe8] bg-white px-5 py-7 sm:px-7">
+      <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
-          <p className="kicker">Blog</p>
-          <h1 className="display mt-3 text-4xl text-ink sm:text-5xl">Articles</h1>
+          <h1 className="text-3xl font-bold text-ink">Articles</h1>
           <p className="mt-3 max-w-xl text-sm leading-6 text-muted">
             Les brouillons restent privés. Seuls les articles publiés apparaissent sur le site.
           </p>
@@ -56,19 +55,19 @@ export default async function AdminBlogPage({
       </div>
 
       {params.error === "delete" ? (
-        <p className="mt-4 border border-danger/30 bg-[#fff1f4] px-4 py-3 text-sm text-danger" role="alert">
+        <p className="mt-4 rounded-2xl bg-[#fff1f4] px-4 py-3 text-sm text-danger" role="alert">
           La suppression a échoué.
         </p>
       ) : null}
 
       <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Tous" value={all.length} tone="#12263f" />
-        <Stat label="Publiés" value={published} tone="#1d6fe8" />
+        <Stat label="Tous" value={all.length} tone="var(--ink)" />
+        <Stat label="Publiés" value={published} tone="var(--accent)" />
         <Stat label="Brouillons" value={drafts} tone="#b45309" />
         <Stat label="À la une" value={featured} tone="#166534" />
       </ul>
 
-      <div className="mt-6 border border-line bg-white p-4 sm:p-5">
+      <div className="mt-6 panel p-4 sm:p-5">
         <BlogSearch initial={params.q ?? ""} basePath="/admin/blog" />
         <div className="mt-4 flex flex-wrap gap-2">
           <FilterLink href={href({ status: undefined })} active={!params.status} label="Tous les statuts" />
@@ -89,7 +88,7 @@ export default async function AdminBlogPage({
       </div>
 
       {posts.length === 0 ? (
-        <div className="mt-6 border-[3px] border-[#12263f] bg-white px-6 py-12 text-center">
+        <div className="mt-6 panel px-6 py-12 text-center">
           <p className="text-lg font-bold text-ink">{filtered ? "Aucun article ne correspond." : "Aucun article pour le moment."}</p>
           <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">
             {filtered
@@ -105,14 +104,14 @@ export default async function AdminBlogPage({
       ) : (
         <ul className="mt-6 grid gap-4">
           {posts.map((post) => (
-            <li key={post.slug} className="grid gap-4 border-[2px] border-[#12263f] bg-white p-4 sm:grid-cols-[7.5rem_1fr] sm:p-5">
+            <li key={post.slug} className="panel grid gap-4 p-4 sm:grid-cols-[7.5rem_1fr] sm:p-5">
               <Cover src={post.coverImage} />
               <div className="flex min-w-0 flex-col justify-between gap-4">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge status={post.status} />
                     <span className="chip">{post.category}</span>
-                    {post.featured ? <span className="chip border-[#1d6fe8] text-accent">À la une</span> : null}
+                    {post.featured ? <span className="chip text-accent">À la une</span> : null}
                   </div>
                   <h2 className="mt-3 text-xl font-bold tracking-tight text-ink">{post.title}</h2>
                   <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted">{post.excerpt}</p>
@@ -147,9 +146,12 @@ export default async function AdminBlogPage({
 
 function Stat({ label, value, tone }: { label: string; value: number; tone: string }) {
   return (
-    <li className="border border-line bg-white px-4 py-4" style={{ borderTop: `4px solid ${tone}` }}>
-      <p className="font-mono text-xs font-bold tracking-[0.12em] text-muted uppercase">{label}</p>
-      <p className="mt-2 text-3xl font-bold tracking-tight text-ink">{value}</p>
+    <li className="admin-tile">
+      <span className="flex items-center gap-2 text-sm font-semibold text-muted">
+        <span className="h-2.5 w-2.5 rounded-full" style={{ background: tone }} aria-hidden="true" />
+        {label}
+      </span>
+      <span className="admin-figure">{value}</span>
     </li>
   );
 }
@@ -158,7 +160,7 @@ function StatusBadge({ status }: { status: "draft" | "published" }) {
   const published = status === "published";
   return (
     <span
-      className="inline-flex px-2 py-1 font-mono text-[0.68rem] font-bold tracking-[0.12em] uppercase"
+      className="inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold"
       style={
         published
           ? { background: "#e8f6ec", color: "#166534" }
@@ -173,14 +175,14 @@ function StatusBadge({ status }: { status: "draft" | "published" }) {
 function Cover({ src }: { src: string }) {
   if (!src) {
     return (
-      <div className="grid h-28 place-items-center border border-line bg-[#e4edf8] font-mono text-xs font-bold text-accent sm:h-full">
+      <div className="grid h-28 place-items-center rounded-2xl bg-soft text-xs font-bold text-accent sm:h-full">
         Sans image
       </div>
     );
   }
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" className="h-28 w-full border border-line object-cover sm:h-full" />
+    <img src={src} alt="" className="h-28 w-full rounded-2xl object-cover sm:h-full" />
   );
 }
 
@@ -188,10 +190,8 @@ function FilterLink({ href, active, label }: { href: string; active: boolean; la
   return (
     <Link
       href={href}
-      className={`shrink-0 border px-3 py-2 text-sm font-semibold ${
-        active ? "border-accent bg-accent text-white" : "border-line bg-white text-muted hover:text-ink"
-      }`}
-      aria-current={active ? "true" : undefined}
+      className="section-tab"
+      aria-current={active ? "page" : undefined}
     >
       {label}
     </Link>

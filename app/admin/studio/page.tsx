@@ -34,13 +34,13 @@ export default async function StudioHome({ searchParams }: Props) {
       <Etat code={etat} />
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map(([label, value]) => (
-          <article key={String(label)} className="border border-line bg-white p-4">
-            <p className="text-xs font-bold uppercase tracking-wide text-muted">{label}</p>
+          <article key={String(label)} className="panel p-4">
+            <p className="text-xs font-bold text-muted">{label}</p>
             <p className="mt-2 text-3xl font-bold">{value}</p>
           </article>
         ))}
       </section>
-      <section className="border border-line bg-white p-4 text-sm leading-6">
+      <section className="panel p-4 text-sm leading-6">
         <h2 className="text-lg font-bold">Publication automatique</h2>
         {cronReady ? (
           <p className="mt-2">La tâche quotidienne est configurée. Elle publie les contenus dont l&apos;heure est passée, une fois par jour à 12:00 UTC. Pour publier plus tôt, utilisez le bouton ci-dessous.</p>
@@ -53,7 +53,7 @@ export default async function StudioHome({ searchParams }: Props) {
         </form>
       </section>
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="border border-line bg-white p-4">
+        <section className="panel p-4">
           <h2 className="font-bold">Prochaines publications</h2>
           <ul className="mt-3 grid gap-2 text-sm">
             {upcoming.length === 0 ? <li className="text-muted">Aucune publication programmée.</li> : null}
@@ -65,7 +65,7 @@ export default async function StudioHome({ searchParams }: Props) {
             ))}
           </ul>
         </section>
-        <section className="border border-line bg-white p-4">
+        <section className="panel p-4">
           <h2 className="font-bold">Dernières erreurs</h2>
           <ul className="mt-3 grid gap-2 text-sm">
             {errors.filter((event) => event.action === "failed").length === 0 ? <li className="text-muted">Aucune erreur enregistrée.</li> : null}
@@ -75,7 +75,7 @@ export default async function StudioHome({ searchParams }: Props) {
           </ul>
         </section>
       </div>
-      <section className="border border-line bg-white p-4">
+      <section className="panel p-4">
         <h2 className="font-bold">Règles de diffusion</h2>
         <p className="mt-1 text-sm text-muted">Fuseau utilisé pour programmer : {settings.timezone}. Les heures sont enregistrées en UTC.</p>
         <form action={saveEditorialSettings} className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -98,11 +98,11 @@ export default async function StudioHome({ searchParams }: Props) {
         </form>
       </section>
       <section className="grid gap-3 sm:grid-cols-2">
-        <article className="border border-line bg-white p-4">
+        <article className="panel p-4">
           <h2 className="font-bold">Par profil</h2>
           <ul className="mt-2 text-sm">{stats.byProfile.length === 0 ? <li className="text-muted">Aucun profil.</li> : stats.byProfile.map((row) => <li key={row.name}>{row.name} · {row.count} publiée{row.count > 1 ? "s" : ""}</li>)}</ul>
         </article>
-        <article className="border border-line bg-white p-4">
+        <article className="panel p-4">
           <h2 className="font-bold">Par catégorie</h2>
           <ul className="mt-2 text-sm">{stats.byCategory.length === 0 ? <li className="text-muted">Aucune publication pour le moment.</li> : stats.byCategory.map((row) => <li key={row.category}>{row.category} · {row.count}</li>)}</ul>
         </article>

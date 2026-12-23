@@ -1,5 +1,10 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { Dashboard } from "@/components/admin/Dashboard";
+import { requireAdmin } from "@/lib/auth/session";
 
-export default function AdminIndexPage() {
-  redirect("/admin/blog");
+export const metadata: Metadata = { title: "Tableau de bord" };
+
+export default async function AdminIndexPage() {
+  await requireAdmin();
+  return <Dashboard />;
 }

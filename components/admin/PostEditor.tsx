@@ -49,7 +49,7 @@ export function PostEditor({ post, saved = false }: { post?: BlogPost; saved?: b
           </p>
         ) : null}
         {state.error ? (
-          <p className="border border-danger/30 bg-[#fff1f4] px-3 py-2 text-sm text-danger" role="alert">
+          <p className="rounded-2xl bg-[#fff1f4] px-3 py-2 text-sm text-danger" role="alert">
             {state.error}
           </p>
         ) : null}
@@ -108,8 +108,7 @@ export function PostEditor({ post, saved = false }: { post?: BlogPost; saved?: b
         </div>
       </div>
 
-      <aside className="grid content-start gap-4 border-[3px] border-[#12263f] bg-white p-4 sm:p-5">
-        <p className="kicker">Publication</p>
+      <aside className="grid content-start gap-4 panel p-4 sm:p-5">
         <div className="grid gap-3">
           <button type="submit" name="status" value="published" className="btn btn-primary w-full" disabled={pending}>
             {pending ? "Enregistrement…" : "Publier"}
@@ -125,7 +124,7 @@ export function PostEditor({ post, saved = false }: { post?: BlogPost; saved?: b
             // eslint-disable-next-line @next/next/no-img-element
             <img src={cover} alt="" className="aspect-[16/9] w-full border border-line object-cover" />
           ) : (
-            <div className="grid aspect-[16/9] place-items-center border border-dashed border-line bg-[#f7fbff] text-xs text-muted">
+            <div className="grid aspect-[16/9] place-items-center rounded-2xl border border-dashed border-line bg-soft text-xs text-muted">
               Aucune image
             </div>
           )}
@@ -171,7 +170,7 @@ export function PostEditor({ post, saved = false }: { post?: BlogPost; saved?: b
           <span className="text-xs font-normal text-muted">Séparez les tags par des virgules. Huit maximum.</span>
         </label>
 
-        <label className="flex items-start gap-3 border border-line bg-[#f7fbff] p-3 text-sm">
+        <label className="flex items-start gap-3 rounded-2xl bg-soft p-3 text-sm">
           <input type="checkbox" name="featured" defaultChecked={post?.featured ?? false} className="mt-1" />
           <span>
             <span className="block font-semibold">Article à la une</span>

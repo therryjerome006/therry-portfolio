@@ -64,7 +64,7 @@ export function EditorialProfileForm({
       </label>
       <div className="grid gap-3">
         <span className="text-sm font-semibold">Photo de profil</span>
-        <span className="grid h-16 w-16 place-items-center bg-[#e4edf8] text-2xl font-bold">
+        <span className="grid h-16 w-16 place-items-center overflow-hidden rounded-full bg-soft text-2xl font-bold">
           {preview && !remove ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={preview} alt="" className="h-16 w-16 object-cover" />

@@ -59,11 +59,11 @@ export async function pathSignatureMatches(pathname: string, signature: string |
 }
 
 export function safeAdminNext(value: string | undefined) {
-  if (!value || value === "/admin") return "/admin/blog";
-  if (!value.startsWith("/admin/")) return "/admin/blog";
-  if (value.startsWith("/admin/login")) return "/admin/blog";
+  if (!value || value === "/admin") return "/admin";
+  if (!value.startsWith("/admin/")) return "/admin";
+  if (value.startsWith("/admin/login")) return "/admin";
   if (value.includes("\\") || value.includes("//") || value.includes("://") || value.includes("\0")) {
-    return "/admin/blog";
+    return "/admin";
   }
   return value;
 }

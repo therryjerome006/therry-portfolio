@@ -22,16 +22,16 @@ export default async function EditorialProfilesPage({ searchParams }: Props) {
         <Link href="/admin/studio/profils/nouveau" className="btn btn-primary w-fit">Nouveau présentateur</Link>
         <ul className="grid gap-3">
           {profiles.map((profile) => (
-            <li key={profile.id} className="border border-line bg-white p-4">
+            <li key={profile.id} className="panel p-4">
               <div className="flex items-start gap-3">
-                <span className="grid h-12 w-12 shrink-0 place-items-center bg-[#e4edf8] text-sm font-bold">
+                <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-soft text-sm font-bold">
                   {profile.avatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={profile.avatarUrl} alt="" className="h-12 w-12 object-cover" />
                   ) : profile.name.slice(0, 1)}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="font-bold">{profile.name} <span className="text-xs font-semibold uppercase text-accent">Éditorial</span></p>
+                  <p className="font-bold">{profile.name} <span className="text-xs font-semibold text-accent">Éditorial</span></p>
                   <p className="text-sm text-muted">@{profile.slug} · {categoryLabel(profile.category)} · {profile.archivedAt ? "archivé" : profile.isActive ? "actif" : "inactif"}</p>
                   <p className="mt-1 text-sm leading-6">{profile.description || "Aucune bio."}</p>
                   <div className="mt-3 flex flex-wrap gap-3">
@@ -54,7 +54,7 @@ export default async function EditorialProfilesPage({ searchParams }: Props) {
           ))}
         </ul>
         {selected ? (
-          <section className="border border-line bg-white p-4">
+          <section className="panel p-4">
             <h2 className="font-bold">Publications de {selected.name}</h2>
             <p className="mt-1 text-sm text-muted">{desk?.followers ?? 0} abonnés réels. La désactivation garde les publications et les abonnés.</p>
             <ul className="mt-2 text-sm">

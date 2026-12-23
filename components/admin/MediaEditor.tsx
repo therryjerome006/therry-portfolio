@@ -281,12 +281,12 @@ export function MediaEditor({ post, saved = false }: { post?: MediaPost; saved?:
           </p>
         ) : null}
         {state.error ? (
-          <p className="border border-danger/30 bg-[#fff1f4] px-3 py-2 text-sm text-danger" role="alert">
+          <p className="rounded-2xl bg-[#fff1f4] px-3 py-2 text-sm text-danger" role="alert">
             {state.error}
           </p>
         ) : null}
         {notice ? (
-          <p className="border border-danger/30 bg-[#fff1f4] px-3 py-2 text-sm text-danger" role="alert">
+          <p className="rounded-2xl bg-[#fff1f4] px-3 py-2 text-sm text-danger" role="alert">
             {notice}
           </p>
         ) : null}
@@ -311,7 +311,7 @@ export function MediaEditor({ post, saved = false }: { post?: MediaPost; saved?:
           <textarea name="description" defaultValue={post?.description ?? ""} rows={4} className="field" />
         </label>
 
-        <div className="border border-line bg-white p-4">
+        <div className="panel p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm font-bold">Médias</p>
             <label className="btn btn-primary h-10 min-h-0 cursor-pointer px-3">
@@ -342,7 +342,7 @@ export function MediaEditor({ post, saved = false }: { post?: MediaPost; saved?:
             <div className="mt-3" aria-live="polite">
               <p className="text-xs font-semibold">Envoi… {Math.round(progress * 100)}%</p>
               <div className="mt-1 h-2 bg-[#e7eef8]">
-                <div className="h-full bg-[#1d6fe8]" style={{ width: `${Math.round(progress * 100)}%` }} />
+                <div className="h-full bg-accent" style={{ width: `${Math.round(progress * 100)}%` }} />
               </div>
             </div>
           ) : null}
@@ -372,7 +372,7 @@ export function MediaEditor({ post, saved = false }: { post?: MediaPost; saved?:
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={item.preview || item.url} alt="" className="aspect-square w-full object-cover" />
                   ) : (
-                    <div className="grid aspect-square place-items-center text-xs font-bold uppercase">{item.kind}</div>
+                    <div className="grid aspect-square place-items-center text-xs font-bold">{item.kind}</div>
                   )}
                 </div>
                 <div className="grid gap-2">

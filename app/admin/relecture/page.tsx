@@ -69,9 +69,9 @@ function Decision({ row, decision, label, tone }: { row: Row; decision: string; 
 function Item({ row, children }: { row: Row; children: React.ReactNode }) {
   const href = row.type === "post" ? `/p/${row.id}` : `/articles/${row.id}`;
   return (
-    <li className="border border-line bg-white p-5">
+    <li className="panel p-5">
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-        <span className="border border-line px-2 py-0.5 font-bold uppercase tracking-wide text-ink">{row.type === "post" ? "Publication" : "Article"}</span>
+        <span className="border border-line px-2 py-0.5 font-bold text-ink">{row.type === "post" ? "Publication" : "Article"}</span>
         <span>
           {row.display_name} · @{row.username} · <strong className="text-ink">{ageLabels[row.age_band] ?? row.age_band}</strong>
         </span>
@@ -107,13 +107,13 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
     : [{ rows: [] as Row[] }, { rows: [] as Row[] }];
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-8">
+    <div className="w-full max-w-4xl">
       <h1 className="text-3xl font-bold">Relecture</h1>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
         Un texte qui aborde la sexualité ou un sujet sensible est publié pour les 18 ans et plus, derrière un avertissement. Écrit par un membre de
         12 à 17 ans, il attend ici votre décision. La pornographie et la sollicitation sont refusées automatiquement et n&apos;arrivent jamais ici.
       </p>
-      {etat && notices[etat] ? <p className="mt-4 border border-line bg-white p-4 text-sm">{notices[etat]}</p> : null}
+      {etat && notices[etat] ? <p className="mt-4 panel p-4 text-sm">{notices[etat]}</p> : null}
 
       <section className="mt-8">
         <h2 className="text-lg font-bold">En attente ({pending.rows.length})</h2>
