@@ -140,7 +140,7 @@ export function DeleteAccountForm({ username }: { username: string }) {
   const [error, setError] = useState("");
   return (
     <form
-      className="grid gap-3 border border-line bg-white p-4"
+      className="grid gap-3 panel p-4"
       action={(formData) => {
         if (!window.confirm("Supprimer définitivement ce compte et ses publications ?")) return;
         start(async () => {

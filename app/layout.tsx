@@ -1,10 +1,19 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Instrument_Sans, Instrument_Serif } from "next/font/google";
+import { Bricolage_Grotesque, IBM_Plex_Mono, Instrument_Sans, Instrument_Serif } from "next/font/google";
 import { SiteChrome } from "@/components/layout/SiteChrome";
 import { SiteIntro } from "@/components/layout/SiteIntro";
 import { profile, siteDescription } from "@/data/profile";
 import { getSiteUrl } from "@/lib/site";
+import { headers } from "next/headers";
 import "./globals.css";
+
+// Cobalt: Bricolage Grotesque for the whole interface. Instrument Sans stays for the
+// talents market, which keeps its own look.
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin", "latin-ext"],
+  axes: ["opsz", "wdth"],
+  variable: "--font-bricolage",
+});
 
 const sans = Instrument_Sans({
   subsets: ["latin"],
@@ -48,11 +57,15 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Reading the nonce makes every page render per request, which the script policy needs.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html lang="fr" suppressHydrationWarning className={`${sans.variable} ${serif.variable} ${mono.variable} h-full antialiased`}>
+    <html lang="fr" suppressHydrationWarning className={`${bricolage.variable} ${sans.variable} ${serif.variable} ${mono.variable} h-full antialiased`}>
       <head>
         <script
+          nonce={nonce}
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var stored=localStorage.getItem("ty-theme");var theme=stored==="light"||stored==="dark"?stored:(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=theme;}catch(e){}})();`,
           }}

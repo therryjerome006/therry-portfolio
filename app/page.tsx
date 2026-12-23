@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PostCard } from "@/components/network/PostCard";
+import { CommunityRing } from "@/components/network/CommunityRing";
+import { FeedList } from "@/components/network/FeedList";
 import { SectionTabs } from "@/components/network/SectionTabs";
 import { feedTabs, isFeedTab } from "@/lib/network/constants";
-import { loadFeed } from "@/lib/network/feed";
+import { loadCommunities, loadFeed } from "@/lib/network/feed";
 
 export const dynamic = "force-dynamic";
 
@@ -12,15 +13,15 @@ export const metadata: Metadata = {
   description: "Le fil de TY Space : twits, photos et vidéos courtes de la communauté.",
 };
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<{ onglet?: string; page?: string }> }) {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ onglet?: string }> }) {
   const params = await searchParams;
   const requested = params.onglet ?? "pour-toi";
   const tab = isFeedTab(requested) ? requested : "pour-toi";
-  const page = Math.max(0, Number(params.page ?? "0") || 0);
-  const feed = await loadFeed(tab, page);
+  const [feed, communities] = await Promise.all([loadFeed(tab, 0), loadCommunities()]);
 
   return (
-    <div className="mx-auto grid w-full max-w-xl gap-4 px-4 py-4">
+    <div className="mx-auto grid w-full max-w-[34rem] grid-cols-1 gap-3 px-3 pb-6 sm:px-4 lg:pt-4">
+      <CommunityRing communities={communities} />
       <SectionTabs
         label="Fil"
         active={tab}
@@ -42,20 +43,14 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       ) : null}
 
       {feed.ready && feed.posts.length === 0 && !("needsAuth" in feed && feed.needsAuth) ? (
-        <p className="panel p-4 text-sm leading-6 text-muted">Aucune publication pour le moment. Les twits, photos et vidéos de la communauté apparaîtront ici.</p>
+        <div className="panel grid justify-items-start gap-3 p-5">
+          <p className="text-lg font-bold">Rien ici pour l&apos;instant</p>
+          <p className="text-sm leading-6 text-muted">Publiez le premier twit, la première photo ou la première vidéo.</p>
+          <Link href="/publier" className="btn btn-primary">Publier</Link>
+        </div>
       ) : null}
 
-      <div className="grid gap-3">
-        {feed.posts.map((post) => (
-          <PostCard key={post.id} post={post} />
-        ))}
-      </div>
-
-      {feed.hasMore ? (
-        <Link href={`/?onglet=${tab}&page=${page + 1}`} className="btn btn-line w-full">
-          Publications plus anciennes
-        </Link>
-      ) : null}
+      <FeedList key={tab} tab={tab} initial={feed.posts} initialHasMore={feed.hasMore} />
     </div>
   );
 }

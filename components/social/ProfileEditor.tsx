@@ -100,10 +100,10 @@ export function ProfileEditor({ profile }: { profile: PublicProfile }) {
         </label>
         <div className="grid gap-3">
           <span className="text-sm font-semibold">Photo de profil</span>
-          <span className="grid h-16 w-16 place-items-center bg-[#e4edf8] text-2xl font-bold">
+          <span className="avatar text-2xl" style={{ width: 64, height: 64 }}>
             {preview && !remove ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={preview} alt="" className="h-16 w-16 object-cover" />
+              <img src={preview} alt="" />
             ) : (
               profile.displayName.slice(0, 1).toUpperCase()
             )}

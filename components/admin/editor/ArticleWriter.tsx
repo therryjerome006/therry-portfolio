@@ -14,6 +14,7 @@ import {
   Code2,
   Heading2,
   Heading3,
+  ImagePlus,
   Italic,
   Link2,
   List,
@@ -26,7 +27,8 @@ import {
   Underline as UnderlineIcon,
   Undo2,
 } from "lucide-react";
-import { type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { ArticleImage } from "@/components/admin/editor/ArticleImage";
 import { TextAlign, TextFormat } from "@/components/admin/editor/textFormat";
 import { VsCodeBlock } from "@/components/admin/editor/VsCodeBlock";
 import { docToMarkdown, markdownToDoc, type EditorNode } from "@/components/admin/editor/markdown";
@@ -37,13 +39,21 @@ export function ArticleWriter({
   onChange,
   literal = false,
   placeholder = "Écrivez ici comme dans un document. Le bouton Code ajoute un éditeur avec couleurs et suggestions.",
+  onImage,
+  allowImage,
 }: {
   initial: string;
   onChange: (markdown: string) => void;
   // Show typed characters such as * or < as they are, instead of reading them as Markdown.
   literal?: boolean;
   placeholder?: string;
+  // Sends a picture and returns its address. Without it, the Image button is hidden.
+  onImage?: (file: File, progress: (label: string) => void) => Promise<string>;
+  allowImage?: (src: string) => boolean;
 }) {
+  const picker = useRef<HTMLInputElement>(null);
+  const [imageStep, setImageStep] = useState("");
+  const [imageError, setImageError] = useState("");
   const editor = useEditor({
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
@@ -59,6 +69,7 @@ export function ArticleWriter({
       Placeholder.configure({ placeholder }),
       TextFormat,
       TextAlign,
+      ArticleImage.configure({ allowed: allowImage ?? (() => true) }),
       VsCodeBlock,
     ],
     content: markdownToDoc(initial),
@@ -83,6 +94,21 @@ export function ArticleWriter({
     const chain = editor.chain().focus();
     if (next.font || next.size) chain.setMark("textFormat", change).run();
     else chain.unsetMark("textFormat").run();
+  }
+
+  async function addImage(file: File | undefined) {
+    if (!file || !editor || !onImage) return;
+    setImageError("");
+    setImageStep("Préparation de l'image…");
+    try {
+      const src = await onImage(file, setImageStep);
+      editor.chain().focus().insertContent([{ type: "image", attrs: { src, alt: "" } }, { type: "paragraph" }]).run();
+    } catch (error) {
+      setImageError(error instanceof Error && error.message ? error.message : "L'image n'a pas pu être ajoutée.");
+    } finally {
+      setImageStep("");
+      if (picker.current) picker.current.value = "";
+    }
   }
 
   function setAlign(align: string | null) {
@@ -167,6 +193,11 @@ export function ArticleWriter({
           <Tool label="Lien" active={Boolean(editor?.isActive("link"))} onClick={setLink} disabled={!editor}>
             <Link2 size={16} />
           </Tool>
+          {onImage ? (
+            <Tool label={imageStep || "Image"} onClick={() => picker.current?.click()} disabled={!editor || Boolean(imageStep)}>
+              <ImagePlus size={16} />
+            </Tool>
+          ) : null}
           <Tool label="Ligne de séparation" onClick={() => editor?.chain().focus().setHorizontalRule().run()} disabled={!editor}>
             <Minus size={16} />
           </Tool>
@@ -196,6 +227,14 @@ export function ArticleWriter({
           Bloc de code
         </button>
       </div>
+      {onImage ? (
+        <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(event) => addImage(event.target.files?.[0])} />
+      ) : null}
+      {imageStep || imageError ? (
+        <p role={imageError ? "alert" : "status"} className={`border-b border-line px-4 py-2 text-sm ${imageError ? "text-danger" : "text-muted"}`}>
+          {imageError || imageStep}
+        </p>
+      ) : null}
       {editor ? (
         <EditorContent editor={editor} />
       ) : (

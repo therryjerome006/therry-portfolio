@@ -16,9 +16,9 @@ export default async function NotificationsPage() {
   await markNotificationsRead();
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 py-6">
-      <h1 className="text-2xl font-bold">Notifications</h1>
-      <ul className="mt-4 grid gap-2">
+    <div className="mx-auto w-full max-w-xl px-4 py-4 lg:py-8">
+      <h1 className="text-3xl font-bold">Notifications</h1>
+      <ul className="mt-5 grid gap-1">
         {(data ?? []).map((item) => {
           const href = item.content_type === "talent" && item.content_id
             ? item.note?.includes("accept")
@@ -40,9 +40,9 @@ export default async function NotificationsPage() {
                     : "Nouvelle activité.";
           return (
             <li key={item.id}>
-              <Link href={href} className={`block border border-line px-4 py-3 text-sm ${item.read_at ? "bg-white" : "bg-[#f4f8ff]"}`}>
+              <Link href={href} className={`relative block rounded-2xl px-4 py-3 text-[15px] leading-6 hover:bg-soft ${item.read_at ? "" : "bg-soft pl-8 before:absolute before:left-3.5 before:top-[1.35rem] before:h-2 before:w-2 before:rounded-full before:bg-accent"}`}>
                 {label}
-                {item.note ? <span className="mt-1 block">{item.note}</span> : null}
+                {item.note ? <span className="mt-0.5 block text-muted">{item.note}</span> : null}
                 <time className="mt-1 block text-xs text-muted" dateTime={item.created_at}>
                   {formatRelative(item.created_at)}
                 </time>
@@ -51,7 +51,7 @@ export default async function NotificationsPage() {
           );
         })}
       </ul>
-      {(data ?? []).length === 0 ? <p className="mt-4 text-sm text-muted">Pas encore de notification.</p> : null}
+      {(data ?? []).length === 0 ? <p className="mt-4 text-muted">Pas encore de notification. Suivez des membres ou publiez pour en recevoir.</p> : null}
     </div>
   );
 }

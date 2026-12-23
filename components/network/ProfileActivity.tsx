@@ -33,7 +33,7 @@ export function ProfileActivity({ activity, mine, path }: { activity: Activity; 
         <section className="grid gap-3">
           <h2 className="text-base font-bold">Groupes administrés</h2>
           {administered.map((group) => (
-            <article key={group.id} className="border border-line bg-white p-4">
+            <article key={group.id} className="panel p-4">
               <h3 className="text-sm font-bold">{group.name}</h3>
               <p className="mt-1 text-sm text-muted">
                 {group.communityName} · {group.members} {group.members > 1 ? "membres" : "membre"}
@@ -67,7 +67,7 @@ export function ProfileActivity({ activity, mine, path }: { activity: Activity; 
         <section className="grid gap-3">
           <h2 className="text-base font-bold">Groupes rejoints</h2>
           {joined.map((group) => (
-            <article key={group.id} className="border border-line bg-white p-4">
+            <article key={group.id} className="panel p-4">
               <h3 className="text-sm font-bold">{group.name}</h3>
               <p className="mt-1 text-sm text-muted">
                 {group.communityName} · {group.members} {group.members > 1 ? "membres" : "membre"}
@@ -94,7 +94,7 @@ export function ProfileActivity({ activity, mine, path }: { activity: Activity; 
         <section className="grid gap-3">
           <h2 className="text-base font-bold">Établissements</h2>
           {activity.schools.map((school) => (
-            <article key={school.id} className="border border-line bg-white p-4">
+            <article key={school.id} className="panel p-4">
               <h3 className="text-sm font-bold">{school.name}</h3>
               <p className="mt-1 text-sm text-muted">
                 {school.communityName} · {school.role === "manager" ? "Gérant principal" : "Membre"}
@@ -118,7 +118,7 @@ export function ProfileActivity({ activity, mine, path }: { activity: Activity; 
         <section className="grid gap-3">
           <h2 className="text-base font-bold">Communautés</h2>
           {activity.communities.map((community) => (
-            <article key={community.id} className="flex items-center justify-between gap-3 border border-line bg-white p-4">
+            <article key={community.id} className="flex items-center justify-between gap-3 panel p-4">
               <Link href={`/communautes/${community.slug}`} className="text-sm font-bold">
                 {community.name}
               </Link>

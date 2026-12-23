@@ -185,6 +185,13 @@ function proseBlocks(source: string): EditorNode[] {
       continue;
     }
 
+    const image = /^!\[((?:\\.|[^\]\\])*)\]\(([^)\s]+)\)$/.exec(line.trim());
+    if (image) {
+      blocks.push({ type: "image", attrs: { src: image[2], alt: image[1].replace(/\\(.)/g, "$1") } });
+      index += 1;
+      continue;
+    }
+
     if (/^-{3,}\s*$/.test(line)) {
       blocks.push({ type: "horizontalRule" });
       index += 1;
@@ -358,6 +365,11 @@ function blockToMarkdown(node: EditorNode, escape: boolean): string {
   }
   if (node.type === "bulletList" || node.type === "orderedList") return listToMarkdown(node, escape);
   if (node.type === "horizontalRule") return "---";
+  if (node.type === "image") {
+    const src = String(node.attrs?.src ?? "").replace(/[\s()<>]/g, (char) => `%${char.charCodeAt(0).toString(16).padStart(2, "0")}`);
+    const alt = String(node.attrs?.alt ?? "").replace(/[\\[\]]/g, "\\$&").replace(/\n/g, " ");
+    return src ? `![${alt}](${src})` : "";
+  }
   if (node.type === "vscode") {
     const language = String(node.attrs?.language ?? "javascript");
     const code = String(node.attrs?.code ?? "").replace(/\n$/, "");

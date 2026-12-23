@@ -21,6 +21,23 @@ Cloudflare Turnstile protège l'inscription, la connexion et le mot de passe oub
 
 Sans `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, le widget ne s'affiche pas et aucun jeton n'est envoyé.
 
+## Mots de passe
+
+Règles d'un nouveau mot de passe (`lib/auth/password.ts`) : 10 caractères au moins, pas de mot de passe courant, ni le nom ou l'e-mail. Le navigateur demande aussi à Have I Been Pwned si le mot de passe a fuité ; seuls 5 caractères de son empreinte partent. Les comptes existants gardent leur mot de passe.
+
+Ces contrôles sont dans le navigateur. Pour que Supabase refuse aussi les mots de passe courts : **Supabase > Authentication > Sign In / Providers > Email**, *Minimum password length* = 10.
+
+Changer de mot de passe déconnecte les autres appareils.
+
+## Tentatives de connexion
+
+- *Administration* : 8 mots de passe par quart d'heure, compteur en base (`supabase/login-throttle.sql`). Sans cette table, chaque serveur compte de son côté.
+- *Membres* : le navigateur parle directement à Supabase, qui applique ses propres limites (**Authentication > Rate Limits**). Turnstile les complète.
+
+## En-têtes de sécurité
+
+`proxy.ts` ajoute une Content-Security-Policy à chaque page (`lib/security/csp.ts`) : seuls les scripts du site s'exécutent. Un nouveau service externe (script, lecteur vidéo, API appelée par le navigateur) doit y être ajouté, sinon il est bloqué. Les autres en-têtes sont dans `next.config.ts`.
+
 ## Mise en service, dans cet ordre
 
 Respecter l'ordre : un captcha activé dans Supabase avant le déploiement du code bloque toutes les connexions par mot de passe.

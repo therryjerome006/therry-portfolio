@@ -38,7 +38,7 @@ export function Composer({
 
   return (
     <form
-      className="grid gap-4 border border-line bg-white p-4"
+      className="panel grid gap-4 p-4 sm:p-5"
       onSubmit={(event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
@@ -62,9 +62,9 @@ export function Composer({
         });
       }}
     >
-      <div className="flex gap-2" role="tablist" aria-label="Type de publication">
+      <div className="flex gap-1.5" role="tablist" aria-label="Type de publication">
         {kinds.map((item) => (
-          <button key={item.id} type="button" className={`h-10 px-3 text-sm font-semibold ${kind === item.id ? "bg-accent text-white" : "border border-line text-ink"}`} onClick={() => setKind(item.id)}>
+          <button key={item.id} type="button" role="tab" aria-selected={kind === item.id} className="section-tab" aria-current={kind === item.id ? "page" : undefined} onClick={() => setKind(item.id)}>
             {item.label}
           </button>
         ))}
@@ -75,8 +75,8 @@ export function Composer({
       </label>
       {kind !== "text" ? (
         <label className="grid gap-2 text-sm font-semibold">
-          {kind === "photo" ? "Photo" : "Vidéo MP4, 15 secondes maximum"}
-          <input name="file" type="file" required accept={kind === "photo" ? "image/jpeg,image/png,image/webp" : "video/mp4"} className="text-sm" />
+          {kind === "photo" ? "Photo, 10 Mo maximum" : "Vidéo, 5 minutes maximum"}
+          <input name="file" type="file" required accept={kind === "photo" ? "image/jpeg,image/png,image/webp" : "video/mp4,video/quicktime,video/webm,video/*"} className="text-sm" />
         </label>
       ) : null}
       {communities.length > 0 ? (
@@ -103,7 +103,8 @@ export function Composer({
       ) : null}
       <AudienceFields choices={choices} defaults={defaults} />
       <SensitiveField />
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      {kind === "video" ? <p className="text-xs leading-5 text-muted">Une vidéo trop lourde est compressée dans votre navigateur avant l&apos;envoi. Gardez la page ouverte.</p> : null}
+      {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
       <div className="flex items-center gap-3">
         <button type="submit" className="btn btn-primary" disabled={pending}>
           {pending ? step || "Publication…" : "Publier"}
