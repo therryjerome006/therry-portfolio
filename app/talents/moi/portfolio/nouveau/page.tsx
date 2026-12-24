@@ -12,7 +12,12 @@ export default async function NewPortfolioPage() {
   const [categories, skills] = await Promise.all([loadCategories(), loadSkills()]);
   return (
     <>
-      <h1 className="text-3xl font-bold">Nouvelle réalisation</h1>
+      <header className="space-head">
+        <div>
+          <h1>Nouvelle réalisation</h1>
+          <p>Un projet terminé, montré avec ses images : c&apos;est ce que les clients regardent avant de vous écrire.</p>
+        </div>
+      </header>
       <PortfolioForm categories={categories.filter((item) => item.active)} skills={skills} />
     </>
   );

@@ -1,7 +1,8 @@
 "use client";
 
 import { ActionForm } from "@/components/talents/ActionForm";
-import { requestPaidAuthorization, saveOpportunity, savePortfolio, saveService, saveTalentProfile, sendApplication, requestService } from "@/lib/actions/talents";
+import { requestPaidAuthorization, saveOpportunity, savePortfolio, saveService, saveShowcase, saveTalentProfile, sendApplication, requestService } from "@/lib/actions/talents";
+import { audienceLabels, visibilitySections, type Visibility } from "@/lib/talents/showcase";
 import { clientKinds, missionTypes, offerKinds, portfolioOrigins, skillLevels, talentLanguages } from "@/lib/talents/rules";
 import { levelNotice, publishReminder } from "@/lib/talents/copy";
 
@@ -14,7 +15,7 @@ export function ProfileForm({
 }: {
   categories: Choice[];
   skills: Choice[];
-  initial?: { name: string; title: string; bio: string; availability: string; languages: string[]; categoryIds: string[]; skillIds: string[] };
+  initial?: { name: string; title: string; bio: string; availability: string; languages: string[]; categoryIds: string[]; skillIds: string[]; skillLevels?: Record<string, string> };
 }) {
   return (
     <ActionForm action={saveTalentProfile} submit="Enregistrer" path="/talents/moi">
@@ -47,7 +48,7 @@ export function ProfileForm({
         {skills.map((skill) => (
           <label key={skill.id} className="grid gap-1 text-sm sm:grid-cols-[1fr_10rem]">
             <span className="flex gap-2"><input type="checkbox" name="skills" value={skill.id} defaultChecked={initial?.skillIds.includes(skill.id)} />{skill.name}</span>
-            <select name={`level-${skill.id}`} defaultValue="decouverte" className="field">{skillLevels.map((level) => <option key={level.value} value={level.value}>{level.label}</option>)}</select>
+            <select name={`level-${skill.id}`} defaultValue={initial?.skillLevels?.[skill.id] ?? "decouverte"} className="field" aria-label={`Niveau en ${skill.name}`}>{skillLevels.map((level) => <option key={level.value} value={level.value}>{level.label}</option>)}</select>
           </label>
         ))}
       </fieldset>
@@ -65,10 +66,11 @@ export function PortfolioForm({
   categories: Choice[];
   skills: Choice[];
   id?: string;
-  initial?: { title: string; description: string; origin: string; role: string; period: string; url: string; category: string; status: string };
+  initial?: { title: string; description: string; origin: string; role: string; period: string; url: string; category: string; status: string; skillIds?: string[]; images?: number };
 }) {
+  const room = 8 - (initial?.images ?? 0);
   return (
-    <ActionForm action={savePortfolio} submit="Enregistrer la réalisation" path="/talents/moi">
+    <ActionForm action={savePortfolio} submit="Enregistrer la réalisation" path="/talents/moi/realisations">
       {id ? <input type="hidden" name="id" value={id} /> : null}
       <p className="text-sm leading-6 text-muted">{publishReminder}</p>
       <label className="grid gap-1 text-sm font-semibold">Titre<input name="title" required minLength={2} maxLength={80} defaultValue={initial?.title} className="field" /></label>
@@ -82,10 +84,15 @@ export function PortfolioForm({
       <label className="grid gap-1 text-sm font-semibold">Catégorie
         <select name="category" className="field" defaultValue={initial?.category ?? ""}><option value="">Aucune</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
       </label>
-      <fieldset className="grid gap-2"><legend className="text-sm font-semibold">Compétences</legend>{skills.map((skill) => <label key={skill.id} className="flex gap-2 text-sm"><input type="checkbox" name="skills" value={skill.id} />{skill.name}</label>)}</fieldset>
-      <label className="grid gap-1 text-sm font-semibold">Image JPEG, PNG ou WebP<input name="image" type="file" accept="image/jpeg,image/png,image/webp" className="field" /></label>
+      <fieldset className="grid gap-2"><legend className="text-sm font-semibold">Compétences</legend>{skills.map((skill) => <label key={skill.id} className="flex gap-2 text-sm"><input type="checkbox" name="skills" value={skill.id} defaultChecked={initial?.skillIds?.includes(skill.id)} />{skill.name}</label>)}</fieldset>
+      {room > 0 ? (
+        <label className="grid gap-1 text-sm font-semibold">{initial ? "Ajouter des images" : "Images"} (JPEG, PNG ou WebP, 8 Mo chacune, encore {room} possible{room > 1 ? "s" : ""})
+          <input name="image" type="file" multiple accept="image/jpeg,image/png,image/webp" className="field" />
+          <small className="font-normal text-muted">La première image devient la couverture. Vous pourrez changer l&apos;ordre ensuite.</small>
+        </label>
+      ) : <p className="text-sm text-muted">Cette réalisation a déjà 8 images. Retirez-en une pour en ajouter une autre.</p>}
       <label className="grid gap-1 text-sm font-semibold">Statut
-        <select name="status" className="field" defaultValue={initial?.status ?? "draft"}><option value="draft">Brouillon</option><option value="published">Publié</option><option value="archived">Archivé</option></select>
+        <select name="status" className="field" defaultValue={initial?.status ?? "draft"}><option value="draft">Brouillon, visible par moi seulement</option><option value="published">Publiée</option><option value="archived">Archivée</option></select>
       </label>
     </ActionForm>
   );
@@ -209,5 +216,106 @@ export function AuthorizationButton() {
       <button className="btn btn-line" type="submit">Demander une autorisation pour les missions rémunérées</button>
       <p className="mt-2 text-xs leading-5 text-muted">La demande est enregistrée. Elle n'est pas une preuve, et elle n'ouvre pas les missions rémunérées tant que le contrôle serveur reste fermé.</p>
     </form>
+  );
+}
+
+export type ShowcaseInitial = {
+  location: string;
+  rate: string;
+  currency: string;
+  unit: string;
+  response: string;
+  experience: string;
+  links: string[];
+  contactEmail: string;
+  contactUrl: string;
+  visibility: Visibility;
+};
+
+/** What clients can learn about the freelancer, and who may see each part. */
+export function ShowcaseForm({ initial, adult }: { initial: ShowcaseInitial; adult: boolean }) {
+  const links = [...initial.links, ...Array.from({ length: Math.max(0, 6 - initial.links.length) }, () => "")].slice(0, 6);
+  return (
+    <ActionForm action={saveShowcase} submit="Enregistrer ma vitrine" path="/talents/moi/vitrine">
+      <fieldset className="form-block">
+        <legend>Ce que les clients voient sur votre carte et votre profil</legend>
+        <p className="form-help">Tout est facultatif. Un champ vide n&apos;est pas affiché.</p>
+        <label className="form-field">Ville ou pays
+          <input name="location" maxLength={60} defaultValue={initial.location} className="field" placeholder="Port-au-Prince, Haïti" />
+          <small>Jamais votre adresse : une ville ou un pays suffit.</small>
+        </label>
+        <div className="form-row">
+          <label className="form-field">Tarif indicatif
+            <input name="rate" inputMode="decimal" defaultValue={initial.rate} className="field" placeholder="1500" />
+          </label>
+          <label className="form-field">Devise
+            <select name="currency" defaultValue={initial.currency} className="field"><option value="HTG">HTG</option><option value="USD">USD</option></select>
+          </label>
+          <label className="form-field">Par
+            <select name="unit" defaultValue={initial.unit} className="field"><option value="heure">heure</option><option value="jour">journée</option><option value="projet">projet</option></select>
+          </label>
+        </div>
+        <div className="form-row">
+          <label className="form-field">Délai de réponse habituel
+            <select name="response" defaultValue={initial.response} className="field">
+              <option value="">Ne pas indiquer</option>
+              <option value="heures">Quelques heures</option>
+              <option value="jour">Dans la journée</option>
+              <option value="semaine">Dans la semaine</option>
+            </select>
+          </label>
+          <label className="form-field">Années d&apos;expérience
+            <input name="experience" type="number" min={0} max={60} defaultValue={initial.experience} className="field" placeholder="3" />
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset className="form-block">
+        <legend>Liens professionnels</legend>
+        <p className="form-help">Jusqu&apos;à 6 liens https : site, GitHub, Behance, Dribbble, LinkedIn, YouTube… Les messageries (WhatsApp, Telegram…) ne sont pas acceptées.</p>
+        <div className="form-links">
+          {links.map((link, index) => (
+            <input key={index} name="links" defaultValue={link} className="field" placeholder={index === 0 ? "https://github.com/mon-profil" : "https://"} aria-label={`Lien ${index + 1}`} />
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="form-block">
+        <legend>Contact hors de TY Space</legend>
+        {adult ? (
+          <>
+            <p className="form-help">Par défaut, les clients vous joignent ici : demande de service, candidature, messages de mission. Vous pouvez ajouter un e-mail ou un lien de prise de rendez-vous. Il n&apos;est montré qu&apos;à des membres majeurs et connectés.</p>
+            <label className="form-field">E-mail professionnel
+              <input name="contactEmail" type="email" maxLength={120} defaultValue={initial.contactEmail} className="field" placeholder="contact@exemple.ht" />
+            </label>
+            <label className="form-field">Lien de contact ou de rendez-vous
+              <input name="contactUrl" defaultValue={initial.contactUrl} className="field" placeholder="https://" />
+            </label>
+          </>
+        ) : (
+          <p className="form-help">Pour votre sécurité, les membres de moins de 18 ans sont contactés uniquement sur TY Space : par vos services, vos candidatures et les messages de mission.</p>
+        )}
+      </fieldset>
+
+      <fieldset className="form-block" id="visibilite">
+        <legend>Qui peut voir quoi</legend>
+        <p className="form-help">« Membres connectés » cache l&apos;information aux visiteurs sans compte. « Moi seulement » la garde pour vous. Les avis peuvent être réservés aux membres, pas masqués : ils protègent les clients.</p>
+        <div className="vis-table">
+          {visibilitySections.map((section) => (
+            <div key={section.key} className="vis-row" role="radiogroup" aria-label={section.label}>
+              <span className="vis-name">{section.label}</span>
+              <span className="vis-options">
+                {(["public", "membres", "masque"] as const).filter((value) => section.canHide || value !== "masque").map((value) => (
+                  <label key={value}>
+                    <input type="radio" name={`vis-${section.key}`} value={value} defaultChecked={initial.visibility[section.key] === value} />
+                    <span>{audienceLabels[value]}</span>
+                  </label>
+                ))}
+              </span>
+            </div>
+          ))}
+        </div>
+      </fieldset>
+    </ActionForm>
   );
 }

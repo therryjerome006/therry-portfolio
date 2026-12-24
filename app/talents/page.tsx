@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { CategoryArt } from "@/components/talents/CategoryArt";
-import { EmptyState, OpportunityCard, ServiceCard, TalentCard } from "@/components/talents/Cards";
+import { EmptyState, OpportunityCard, PortfolioCard, ServiceCard, TalentCard } from "@/components/talents/Cards";
 import { ScrollRow } from "@/components/talents/ScrollRow";
-import { categoryTree, loadCategories, loadOpportunities, loadServices, loadTalentDirectory } from "@/lib/talents/queries";
+import { categoryTree, loadCategories, loadGallery, loadOpportunities, loadServices, loadTalentDirectory } from "@/lib/talents/queries";
 import { profileProgress } from "@/lib/talents/rules";
 import { createClient } from "@/lib/supabase/server";
 
@@ -11,12 +11,13 @@ export const dynamic = "force-dynamic";
 export default async function TalentsHome() {
   const supabase = await createClient();
   const user = supabase ? (await supabase.auth.getUser()).data.user : null;
-  const [talents, services, opportunities, categories, profile] = await Promise.all([
+  const [talents, services, opportunities, categories, profile, works] = await Promise.all([
     loadTalentDirectory(0),
     loadServices(0),
     loadOpportunities(0),
     loadCategories(),
     user && supabase ? supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle() : Promise.resolve({ data: null }),
+    loadGallery(0),
   ]);
   const groups = categoryTree(categories);
   let progress = 0;
@@ -95,11 +96,26 @@ export default async function TalentsHome() {
       </section>
 
       <section className="market-section">
-        <h2>Talents à découvrir</h2>
+        <div className="market-section-head">
+          <h2>Talents à découvrir</h2>
+          <Link href="/talents/decouvrir" className="market-link">Voir tous les talents</Link>
+        </div>
         {talents.length === 0 ? <EmptyState title="Aucune vitrine publiée" text="Un talent apparaît ici seulement après avoir publié son profil." href={user ? "/talents/moi" : "/connexion?next=/talents/moi"} action={user ? "Créer ma vitrine" : "Se connecter"} /> : (
           <ul className="market-gigs">{talents.slice(0, 4).map((person) => <li key={person.userId}><TalentCard person={person} /></li>)}</ul>
         )}
       </section>
+
+      {works.length > 0 ? (
+        <section className="market-section">
+          <div className="market-section-head">
+            <h2>Réalisations récentes</h2>
+            <Link href="/talents/realisations" className="market-link">Voir toutes les réalisations</Link>
+          </div>
+          <ul className="work-list">
+            {works.slice(0, 8).map((item) => <li key={item.id}><PortfolioCard item={{ ...item, author: { name: item.name, avatarUrl: item.avatarUrl } }} /></li>)}
+          </ul>
+        </section>
+      ) : null}
 
       <section className="market-section">
         <h2>Projets récents</h2>
